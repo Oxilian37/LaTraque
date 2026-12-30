@@ -124,7 +124,15 @@ Le workflow `.github/workflows/android-apk.yml` compile un APK signé à chaque 
 
 L'identifiant de l'app (`fr.oxilian37.latraque`) et l'adresse du serveur (`wss://traque.lilianjautrou.fr/ws`) sont définis dans le workflow. L'APK vise les téléphones 64 bits (`arm64-v8a`).
 
-Ajoute ces quatre secrets dans **Settings > Secrets and variables > Actions** :
+Pour créer la clé de signature, lance une seule fois cette commande sous Linux, à la racine du dépôt :
+
+```bash
+./scripts/setup-android-key.sh
+```
+
+Le script génère un keystore et son mot de passe dans `~/.la-traque/` (ou dans le dossier passé en argument) avec `keytool` ou `openssl`. Il refuse d'écraser une clé existante. Si `gh` est connecté (`gh auth login`), il enregistre les secrets sur GitHub et lance le build. Sinon, il indique quel fichier copier dans chaque secret.
+
+Les quatre secrets se trouvent dans **Settings > Secrets and variables > Actions** :
 
 | Secret | Contenu |
 |---|---|
@@ -133,7 +141,7 @@ Ajoute ces quatre secrets dans **Settings > Secrets and variables > Actions** :
 | `ANDROID_KEY_ALIAS` | Alias de la clé |
 | `ANDROID_KEY_PASSWORD` | Mot de passe de la clé |
 
-Garde une copie du keystore en lieu sûr. Un APK signé avec une autre clé ne peut pas s'installer par-dessus l'ancien.
+Garde une copie de `~/.la-traque/` en lieu sûr. Un APK signé avec une autre clé ne peut pas s'installer par-dessus l'ancien.
 
 ### Préparer EAS
 
