@@ -2,6 +2,8 @@
 
 Jeu de poursuite en extérieur entre amis, sur iPhone et Android. Les **Veilleurs** traquent les **Lucioles**. Chaque Luciole capturée change de camp. Une seule Luciole libre à la fin du chrono fait gagner son camp.
 
+> **Tu veux installer le jeu sur un iPhone, gratuitement, depuis un Mac ?** Suis le [guide d'installation pas à pas](docs/installation-iphone.md). Un compte Apple gratuit suffit.
+
 ## Organisation
 
 | Dossier | Contenu |
@@ -10,12 +12,16 @@ Jeu de poursuite en extérieur entre amis, sur iPhone et Android. Les **Veilleur
 | `server/` | Serveur autoritaire Node.js + WebSocket, stockage en fichiers JSON |
 | `mobile/` | Application Expo en TypeScript |
 | `e2e/` | Parcours complet dans un navigateur |
+| `docs/` | [Guide d'installation gratuite sur iPhone depuis un Mac](docs/installation-iphone.md) |
+| `scripts/` | Préparation du projet iPhone (`setup-ios.sh`) et de la clé Android (`setup-android-key.sh`) |
 
 Le serveur décide de tout et construit une vue propre à chaque joueur (`Room.view` dans `server/src/game.ts`). La position d'un adversaire n'est envoyée que s'il est hors zone ou révélé par un pouvoir. Le reste du temps, les joueurs ne reçoivent que des secteurs approximatifs, un indice de proximité ou une direction parmi huit.
 
 ## Lancer en local
 
-Il faut Node.js 22 ou plus récent.
+Ces commandes servent à développer et à tester le jeu sur ordinateur. Pour jouer sur iPhone, suis plutôt le [guide d'installation](docs/installation-iphone.md).
+
+Il faut Node.js 22.13+, 24.3+ ou 26+. La version LTS de [nodejs.org](https://nodejs.org) convient.
 
 ```bash
 npm run setup
@@ -73,7 +79,11 @@ Pour changer une valeur sans toucher au code, copie `config.example.json` en `co
 
 Chaque joueur peut aussi changer l'adresse du serveur dans les réglages de l'accueil.
 
+Pour l'installation gratuite sur iPhone, `scripts/setup-ios.sh` règle lui-même le serveur (`--server`) et l'identifiant (`--app-id`).
+
 ## Héberger gratuitement
+
+Un serveur est déjà en ligne à l'adresse `wss://traque.lilianjautrou.fr/ws`. L'APK Android et le script d'installation iPhone l'utilisent par défaut. Cette section sert seulement si tu veux héberger le tien.
 
 Le serveur tient sur une petite machine : 20 joueurs consomment quelques pour cent d'un processeur et environ 130 Mo de mémoire. Il a besoin d'un processus qui tourne en continu, des WebSockets, d'un disque persistant pour l'historique et d'une adresse `wss://` (HTTPS).
 
@@ -118,6 +128,24 @@ Le fond de carte vient des serveurs publics d'OpenStreetMap, ce qui convient à 
 
 Le GPS en arrière-plan et le talkie demandent un build natif. Expo Go ne suffit pas.
 
+### iPhone gratuitement, avec un Mac et Xcode
+
+Un compte Apple gratuit suffit pour installer l'app sur un iPhone branché à un Mac. Suis le **[guide d'installation sur iPhone](docs/installation-iphone.md)**, qui détaille chaque étape.
+
+1. Installe Xcode (26.4 ou plus récent), puis Node.js et CocoaPods avec [Homebrew](https://brew.sh) : `brew install node cocoapods`.
+2. À la racine du projet, prépare l'app :
+
+   ```bash
+   bash scripts/setup-ios.sh
+   ```
+
+3. Dans Xcode, connecte ton compte Apple, branche l'iPhone, active le mode développeur, choisis ton équipe gratuite et clique sur **▶**.
+4. Sur l'iPhone, fais confiance au développeur dans **Réglages > Général > VPN et gestion de l'appareil**.
+
+L'app fonctionne environ 7 jours, puis se réinstalle de la même façon. Un compte Apple gratuit couvre 3 iPhone au maximum.
+
+Le script prépare le projet Xcode en configuration Release, avec l'adresse du serveur `wss://traque.lilianjautrou.fr/ws` et l'identifiant `fr.oxilian37.latraque`. `--server` et `--app-id` changent ces valeurs, et `--help` liste les autres options.
+
 ### APK Android avec GitHub Actions, sans compte Expo
 
 Le workflow `.github/workflows/android-apk.yml` compile un APK signé à chaque push sur `main`, ou à la main depuis l'onglet **Actions**. Il le publie dans une Release GitHub. Le lien de téléchargement ne change pas : https://github.com/Oxilian37/LaTraque/releases/latest/download/la-traque.apk. Tant que le dépôt est privé, ce lien ne fonctionne que pour les personnes qui y ont accès.
@@ -143,19 +171,11 @@ Les quatre secrets se trouvent dans **Settings > Secrets and variables > Actions
 
 Garde une copie de `~/.la-traque/` en lieu sûr. Un APK signé avec une autre clé ne peut pas s'installer par-dessus l'ancien.
 
-### iPhone gratuitement, avec un Mac et Xcode
-
-Un compte Apple gratuit suffit pour installer l'app sur un iPhone branché à un Mac. L'installation dure 7 jours et un compte couvre 3 iPhone au maximum.
-
-```bash
-bash scripts/setup-ios.sh
-```
-
-Le script prépare le projet Xcode en configuration Release, avec l'adresse du serveur intégrée. `--server` et `--app-id` changent ces valeurs. Toutes les étapes sont dans le [guide d'installation sur iPhone](docs/installation-iphone.md).
-
 ### Préparer EAS
 
-Un compte Expo gratuit suffit (15 builds Android et 15 builds iOS par mois au moment de l'écriture).
+EAS est une autre façon de compiler l'app. Tu n'en as pas besoin pour l'installation gratuite sur iPhone décrite plus haut.
+
+Un compte Expo gratuit suffit (15 builds Android et 15 builds iOS par mois au moment de l'écriture). Pour installer un build EAS sur un iPhone, il faut en plus un abonnement Apple Developer Program.
 
 ```bash
 cd mobile
@@ -172,7 +192,7 @@ npx eas-cli@latest build --profile development --platform android
 npm start
 ```
 
-Dans les réglages de l'app, indique l'adresse locale de ton ordinateur, par exemple `ws://192.168.1.20:8787/ws`. Avec Android Studio ou Xcode installés, `npm run android` ou `npm run ios` construit directement sur ta machine.
+Dans les réglages de l'app, indique l'adresse locale de ton ordinateur, par exemple `ws://192.168.1.20:8787/ws`. Avec Android Studio ou Xcode installés, `npm run android` ou `npm run ios` construit directement sur ta machine. Ce build de développement dépend de ton ordinateur. Pour jouer dehors sur iPhone, utilise `scripts/setup-ios.sh`.
 
 ### Android : lien d'installation
 
