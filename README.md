@@ -118,6 +118,23 @@ Le fond de carte vient des serveurs publics d'OpenStreetMap, ce qui convient à 
 
 Le GPS en arrière-plan et le talkie demandent un build natif. Expo Go ne suffit pas.
 
+### APK Android avec GitHub Actions, sans compte Expo
+
+Le workflow `.github/workflows/android-apk.yml` compile un APK signé à chaque push sur `main`, ou à la main depuis l'onglet **Actions**. Il le publie dans une Release GitHub. Le lien de téléchargement ne change pas : https://github.com/Oxilian37/LaTraque/releases/latest/download/la-traque.apk. Tant que le dépôt est privé, ce lien ne fonctionne que pour les personnes qui y ont accès.
+
+L'identifiant de l'app (`fr.oxilian37.latraque`) et l'adresse du serveur (`wss://traque.lilianjautrou.fr/ws`) sont définis dans le workflow. L'APK vise les téléphones 64 bits (`arm64-v8a`).
+
+Ajoute ces quatre secrets dans **Settings > Secrets and variables > Actions** :
+
+| Secret | Contenu |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Keystore encodé en base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | Mot de passe du keystore |
+| `ANDROID_KEY_ALIAS` | Alias de la clé |
+| `ANDROID_KEY_PASSWORD` | Mot de passe de la clé |
+
+Garde une copie du keystore en lieu sûr. Un APK signé avec une autre clé ne peut pas s'installer par-dessus l'ancien.
+
 ### Préparer EAS
 
 Un compte Expo gratuit suffit (15 builds Android et 15 builds iOS par mois au moment de l'écriture).

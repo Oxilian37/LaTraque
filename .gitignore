@@ -4,3 +4,5 @@ server/data/
 config.override.json
 .env
 e2e/out/
+*.keystore
+*.p12

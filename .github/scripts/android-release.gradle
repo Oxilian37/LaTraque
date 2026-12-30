@@ -1,0 +1,21 @@
+// Ajouté à la fin de android/app/build.gradle par le workflow Android.
+// Les secrets sont lus dans l'environnement et ne sont jamais écrits dans le projet.
+android {
+    defaultConfig {
+        versionCode System.getenv("ANDROID_VERSION_CODE").toInteger()
+        versionName System.getenv("ANDROID_VERSION_NAME")
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+    }
+}

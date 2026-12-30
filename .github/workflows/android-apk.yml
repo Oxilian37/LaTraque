@@ -1,0 +1,140 @@
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Un seul build à la fois, pour que la dernière Release soit la plus récente.
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    name: Compiler et publier l'APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      APP_ID: fr.oxilian37.latraque
+      EXPO_PUBLIC_SERVER_URL: wss://traque.lilianjautrou.fr/ws
+      APK_NAME: la-traque.apk
+    defaults:
+      run:
+        shell: bash
+        working-directory: mobile
+    steps:
+      - name: Vérifier les secrets de signature
+        working-directory: .
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret GitHub manquant : $name (Settings > Secrets and variables > Actions)"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Installer les dépendances
+        run: npm ci --no-audit --no-fund
+
+      - name: Générer le projet Android
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Préparer la signature et la version
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          keystore="$RUNNER_TEMP/release.keystore"
+          (umask 077; printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$keystore")
+          if ! keytool -list -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" > /dev/null 2>&1; then
+            echo "::error::Keystore illisible : vérifie ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD et ANDROID_KEY_ALIAS."
+            exit 1
+          fi
+          # Numéro croissant (minutes écoulées) pour que chaque APK s'installe par-dessus le précédent.
+          code=$(( $(date +%s) / 60 - 29000000 ))
+          version="$(node -p "require('./app.json').expo.version")"
+          {
+            echo "ANDROID_KEYSTORE_PATH=$keystore"
+            echo "ANDROID_VERSION_CODE=$code"
+            echo "ANDROID_VERSION_NAME=$version.$code"
+          } >> "$GITHUB_ENV"
+          { echo; cat ../.github/scripts/android-release.gradle; } >> android/app/build.gradle
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g/' android/gradle.properties
+
+      - name: Compiler l'APK release
+        working-directory: mobile/android
+        env:
+          NODE_ENV: production
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          # arm64-v8a couvre les téléphones Android récents. Ajoute « ,armeabi-v7a » pour les anciens modèles 32 bits.
+          ./gradlew assembleRelease --no-daemon \
+            -PreactNativeArchitectures=arm64-v8a \
+            -Pexpo.useLegacyPackaging=true
+
+      - name: Vérifier l'APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          apk="$RUNNER_TEMP/$APK_NAME"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)"
+          signed="$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)"
+          expected="$(keytool -exportcert -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" | sha256sum | cut -d' ' -f1)"
+          if [ -z "$signed" ] || [ "$signed" != "$expected" ]; then
+            echo "::error::L'APK n'est pas signé avec le keystore attendu."
+            exit 1
+          fi
+          unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/bundle"
+          if ! grep -aqF "$EXPO_PUBLIC_SERVER_URL" "$RUNNER_TEMP/bundle"; then
+            echo "::error::L'adresse du serveur est absente de l'APK."
+            exit 1
+          fi
+          echo "APK $ANDROID_VERSION_NAME signé, empreinte SHA-256 du certificat : $signed"
+
+      - name: Publier la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="android-$ANDROID_VERSION_CODE"
+          gh release create "$tag" "$RUNNER_TEMP/$APK_NAME" \
+            --target "$GITHUB_SHA" \
+            --title "La Traque $ANDROID_VERSION_NAME" \
+            --notes "APK Android construit depuis ${GITHUB_SHA::7}. Lien permanent : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest/download/$APK_NAME" \
+            --latest
+
+      - name: Effacer le keystore
+        if: always()
+        working-directory: .
+        run: rm -f "$RUNNER_TEMP/release.keystore"
