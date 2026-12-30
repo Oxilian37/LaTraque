@@ -1,4 +1,5 @@
 // Vérifie que chaque champ de saisie reste visible au-dessus d'un clavier simulé.
+// Ce test ne couvre que le navigateur : le comportement natif se vérifie sur téléphone.
 // Prérequis : Expo web (npm run web). Le serveur est facultatif.
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
@@ -99,42 +100,65 @@ try {
     await page.getByLabel('Code de la partie').fill('');
 
     await btn('Réglages').click();
-    const server = page.getByLabel('Adresse du serveur');
-    await server.waitFor();
-    await sleep(300);
-    const closed = await geometry(server);
-    await type('Adresse du serveur', 'ws://localhost:8787/ws', 'serveur', 'Enregistrer');
-    // Passage d'un champ à l'autre sans refermer le clavier.
     const name = page.getByLabel('Pseudo', { exact: true });
-    await name.focus();
-    await visible(name, limit, 'Pseudo des réglages');
-    await name.fill('Camille');
-    await shot('pseudo-reglages');
-    await server.focus();
-    await visible(server, limit, 'Retour à l’adresse du serveur');
+    await name.waitFor();
+    await sleep(300);
+    assert.equal(await page.getByText(/adresse du serveur/i).count(), 0, 'adresse du serveur absente des réglages');
+    assert.equal(await page.getByLabel(/serveur/i).count(), 0);
+    assert.equal(await page.locator('input').count(), 2, 'seuls le code et le pseudo se saisissent');
+    const closed = await geometry(name);
+    await type('Pseudo', 'Camille', 'pseudo-reglages', limit >= 360 ? 'Enregistrer' : undefined);
 
     await keyboard(0);
     await sleep(500);
-    const after = await geometry(server);
+    const after = await geometry(name);
     assert.ok(Math.abs(after.viewBottom - closed.viewBottom) <= 1, 'le panneau reprend sa place');
 
     await keyboard(kb);
-    await visible(server, limit, 'Adresse du serveur à la réouverture');
+    await visible(name, limit, 'Pseudo des réglages à la réouverture');
     await btn('Enregistrer').click();
     await keyboard(0);
     await page.getByText('Camille', { exact: true }).waitFor();
 
-    // Cas où le navigateur réduit lui-même la page.
-    await btn('Réglages').click();
-    await server.click();
+    // Cas où le système réduit lui-même la fenêtre, comme le fait le code natif Android.
+    await page.getByLabel('Code de la partie').click();
     await page.setViewportSize({ width, height: limit });
-    await visible(server, limit, 'Adresse du serveur, page réduite');
+    await visible(page.getByLabel('Code de la partie'), limit, 'Code, fenêtre réduite');
+    await page.setViewportSize({ width, height });
+    await btn('Réglages').click();
+    await name.click();
+    await page.setViewportSize({ width, height: limit });
+    await visible(name, limit, 'Pseudo des réglages, fenêtre réduite');
     await page.setViewportSize({ width, height });
     await btn('Fermer le panneau').click();
 
     console.log(`• clavier ${width}×${height}`);
     await ctx.close();
   }
+  // En développement, une adresse déjà enregistrée est conservée, sauf si EXPO_PUBLIC_SERVER_URL est fournie.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
+  const saved = 'ws://127.0.0.1:9/ws';
+  const expected = process.env.EXPO_PUBLIC_SERVER_URL || saved;
+  await ctx.addInitScript((server) => {
+    if (!localStorage.getItem('la-traque.profile')) localStorage.setItem('la-traque.profile', JSON.stringify({ token: 'a'.repeat(48), name: 'Alex', server, onboarded: true, tutorialSeen: true }));
+  }, saved);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  const socket = page.waitForEvent('websocket', { predicate: (ws) => ws.url().endsWith('/ws'), timeout: 20000 });
+  await page.goto(URL);
+  assert.equal((await socket).url(), expected);
+  await page.getByText('Alex', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+  await page.getByLabel('Pseudo', { exact: true }).fill('Camille');
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.getByText('Camille', { exact: true }).waitFor();
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('la-traque.profile')));
+  assert.equal(kept.server, expected);
+  assert.equal(kept.token, 'a'.repeat(48));
+  assert.equal(kept.name, 'Camille');
+  await ctx.close();
+  console.log(`• adresse du serveur : ${expected}`);
+
   assert.deepEqual(errors, []);
   console.log('• Tous les champs restent visibles');
 } finally {

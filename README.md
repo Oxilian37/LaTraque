@@ -40,6 +40,18 @@ En développement, l'application propose la **simulation GPS**. Elle est active 
 
 La simulation est absente des builds `preview` et `production`, et le serveur refuse les commandes de développement hors mode développement.
 
+### Tester le client web sur le serveur en ligne
+
+Après `npm run setup`, tu peux lancer le client web sans serveur local :
+
+```bash
+EXPO_PUBLIC_SERVER_URL=wss://traque.lilianjautrou.fr/ws npm run web
+```
+
+Ouvre ensuite http://localhost:8081.
+
+Le serveur en ligne est en production : les bots et l'accélération du temps n'y sont pas disponibles. En développement, le navigateur retient la dernière adresse utilisée. Pour revenir au serveur local, relance avec `EXPO_PUBLIC_SERVER_URL=ws://localhost:8787/ws npm run web`.
+
 ### Tests
 
 ```bash
@@ -51,6 +63,8 @@ npm run typecheck
 cd e2e && npm install && npx playwright-core install chromium && npm test
 npm run test:keyboard # champs de saisie visibles au-dessus d'un clavier simulé
 ```
+
+Le test du clavier ne couvre que le navigateur. Sur Android, `mobile/plugins/withAndroidKeyboardResize.js` réduit la fenêtre au-dessus du clavier. Ce comportement se vérifie sur un téléphone, avec un build compilé après `expo prebuild`.
 
 ## Régler le jeu
 
@@ -78,7 +92,7 @@ Pour changer une valeur sans toucher au code, copie `config.example.json` en `co
 | `APP_ID` | Identifiant unique de l'app, par exemple `fr.tonnom.latraque` |
 | `EXPO_PUBLIC_TILE_URL` | Autre fond de carte, au format `https://…/{z}/{x}/{y}.png` |
 
-Chaque joueur peut aussi changer l'adresse du serveur dans les réglages de l'accueil.
+L'adresse du serveur se règle uniquement à la compilation et n'apparaît pas dans l'application. Un build release utilise toujours cette adresse, même si une ancienne version de l'app en avait enregistré une autre sur l'appareil. Pour changer de serveur, recompile avec la nouvelle adresse et installe la mise à jour par-dessus l'app existante : le pseudo et le reste du profil sont conservés.
 
 Pour l'installation gratuite sur iPhone, `scripts/setup-ios.sh` règle lui-même le serveur (`--server`) et l'identifiant (`--app-id`).
 
@@ -190,10 +204,10 @@ npx eas-cli@latest env:set --environment preview --environment production --name
 
 ```bash
 npx eas-cli@latest build --profile development --platform android
-npm start
+EXPO_PUBLIC_SERVER_URL=ws://192.168.1.20:8787/ws npm start
 ```
 
-Dans les réglages de l'app, indique l'adresse locale de ton ordinateur, par exemple `ws://192.168.1.20:8787/ws`. Avec Android Studio ou Xcode installés, `npm run android` ou `npm run ios` construit directement sur ta machine. Ce build de développement dépend de ton ordinateur. Pour jouer dehors sur iPhone, utilise `scripts/setup-ios.sh`.
+Remplace `192.168.1.20` par l'adresse locale de ton ordinateur. En développement, cette variable passe devant l'adresse déjà enregistrée sur le téléphone. Avec Android Studio ou Xcode installés, `npm run android` ou `npm run ios` construit directement sur ta machine. Ce build de développement dépend de ton ordinateur. Pour jouer dehors sur iPhone, utilise `scripts/setup-ios.sh`.
 
 ### Android : lien d'installation
 

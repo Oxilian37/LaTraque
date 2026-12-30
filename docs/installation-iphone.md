@@ -308,7 +308,7 @@ cat ~/.la-traque/ios.conf
 
 Pour revenir au serveur par défaut, repasse-le avec `--server wss://traque.lilianjautrou.fr/ws`.
 
-Un iPhone sur lequel un pseudo existe déjà garde son ancienne adresse. Change-la dans le jeu : icône des réglages en haut à droite de l'accueil, champ **Adresse du serveur**, puis **Enregistrer**.
+L'adresse se règle uniquement avec ce script et n'apparaît pas dans le jeu. Réinstalle ensuite l'app depuis Xcode par-dessus celle qui est déjà sur l'iPhone : elle utilise la nouvelle adresse et garde ton pseudo.
 
 ### Toutes les options du script
 
@@ -381,7 +381,7 @@ Pour contrôler tes outils sans rien modifier, lance `bash scripts/setup-ios.sh 
 | Problème | Solution |
 |---|---|
 | L'app affiche un écran de développement Expo | Dans Xcode : **Product > Scheme > Edit Scheme > Run**, mets **Build Configuration** sur **Release**, puis réinstalle. |
-| « Serveur injoignable » | Vérifie la connexion de l'iPhone et l'adresse dans les réglages du jeu. Ouvre https://traque.lilianjautrou.fr/health dans Safari : la page doit contenir `"ok":true`. |
+| « Serveur injoignable » | Vérifie la connexion de l'iPhone et l'adresse retenue par le script (`cat ~/.la-traque/ios.conf`). Si l'adresse est fausse, corrige-la avec `--server` puis réinstalle l'app depuis Xcode. Ouvre https://traque.lilianjautrou.fr/health dans Safari : la page doit contenir `"ok":true`. |
 | Impossible de continuer sans la position | **Réglages > Confidentialité et sécurité > Service de localisation** : active-le, choisis **La Traque**, puis **Toujours**. |
 | Pas d'alertes écran verrouillé | **Réglages > Notifications > La Traque** : autorise les notifications. |
 | L'app ne s'ouvre plus après une semaine | [Réinstalle-la](#réinstaller-après-7-jours) sans la supprimer. |
