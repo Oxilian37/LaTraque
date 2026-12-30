@@ -168,13 +168,13 @@ export function GameMap({ fit, follow, circles = [], lines = [], markers = [], o
     <View ref={ref} style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: '#C9CED6' }, Platform.OS === 'web' && ({ userSelect: 'none', touchAction: 'none' } as object)]}
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <View testID="map" style={StyleSheet.absoluteFill} {...pan.panHandlers}>{content}</View>
-      <View style={{ position: 'absolute', right: 12, top: controlsTop, gap: 8 }}>
+      <View style={{ position: 'absolute', right: 10, top: controlsTop, gap: 1 }}>
         <IconButton icon="plus" label="Zoomer" bg={C.glass} onPress={() => zoomBy(1)} />
         <IconButton icon="minus" label="Dézoomer" bg={C.glass} onPress={() => zoomBy(-1)} />
         {!onCenter ? <IconButton icon="target" label="Recentrer" bg={C.glass} color={follow && locked ? C.runner : C.text}
           onPress={() => { setLocked(true); setCam((c) => (c ? { ...c, ...world(follow ?? fit), z: follow ? c.z : zoomFor(fit, Math.min(size.w, size.h) * fitScale) } : c)); }} /> : null}
       </View>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: attributionBottom, backgroundColor: 'rgba(255,255,255,0.75)', paddingHorizontal: 5, paddingVertical: 1, borderTopRightRadius: 6 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: attributionBottom, backgroundColor: 'rgba(255,255,255,0.75)', paddingHorizontal: 5, paddingVertical: 1 }}>
         <Text style={{ fontSize: 10, color: '#333' }}>{TILE_ATTRIBUTION}</Text>
       </View>
     </View>
@@ -188,7 +188,7 @@ export function Dot({ color, label, self, ring }: { color: string; label?: strin
       {self ? <View style={{ position: 'absolute', width: 40, height: 40, borderRadius: 20, backgroundColor: color + '55' }} /> : null}
       <View style={{ width: d, height: d, borderRadius: d / 2, backgroundColor: color, borderWidth: 3, borderColor: ring ? C.danger : C.ink }} />
       {label ? (
-        <View style={{ position: 'absolute', top: d + 2, backgroundColor: C.glass, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 }}>
+        <View style={{ position: 'absolute', top: d + 2, backgroundColor: C.glass, borderRadius: 2, paddingHorizontal: 5, paddingVertical: 1 }}>
           <Text numberOfLines={1} style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{label}</Text>
         </View>
       ) : null}

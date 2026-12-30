@@ -9,7 +9,7 @@ import { SIM_ALLOWED, normalizeServer } from '../lib/env';
 import { requestLocation } from '../lib/location';
 import { eraseData, reconnect, refreshPermissions, saveProfile, send, setName, setServer, useApp } from '../lib/store';
 import { Icon } from '../ui/Icon';
-import { Button, C, Card, Chip, Confirm, Empty, H1, Input, Label, Row, Screen, Sheet, T, Toggle, alpha, teamColor } from '../ui/kit';
+import { Button, C, Card, Chip, Confirm, Empty, H1, Input, Label, Row, Screen, Sheet, T, Toggle, teamColor } from '../ui/kit';
 
 export function Logo({ size = 150 }: { size?: number }) {
   return (
@@ -64,7 +64,7 @@ export function PermissionsScreen({ onDone }: { onDone: () => void }) {
   const item = (icon: string, title: string, tag: string, text: string, done: boolean, action: () => void) => (
     <Card accent={done ? C.runner : undefined}>
       <Row>
-        <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: alpha(C.runner, 0.12), alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={C.runner} /></View>
+        <Icon name={icon} size={26} color={C.runner} />
         <View style={{ flex: 1, gap: 4 }}><T bold size={16}>{title}</T><Row><Chip text={done ? 'Autorisé' : tag} color={done ? C.runner : C.dim} icon={done ? 'check' : undefined} /></Row></View>
       </Row>
       <T dim size={14}>{text}</T>
@@ -97,13 +97,11 @@ export function TutorialScreen({ onDone }: { onDone: () => void }) {
   return (
     <Screen title="Tutoriel" right={<Button title="Passer" kind="ghost" small onPress={onDone} />}
       footer={<Row>{i > 0 ? <Button title="Précédent" kind="secondary" onPress={() => set(i - 1)} /> : null}<Button style={{ flex: 1 }} title={last ? 'J’ai compris' : 'Suivant'} color={color} onPress={() => (last ? onDone() : set(i + 1))} /></Row>}>
-      <View style={{ alignItems: 'center', gap: 20, paddingTop: 50 }}>
-        <View style={{ width: 180, height: 180, borderRadius: 90, borderWidth: 2, borderColor: alpha(color, 0.3), alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 130, height: 130, borderRadius: 65, backgroundColor: alpha(color, 0.14), alignItems: 'center', justifyContent: 'center' }}><Icon name={step.icon} size={64} color={color} width={1.8} /></View>
-        </View>
-        <T size={26} bold="heavy" center>{step.title}</T>
-        <T dim size={17} center style={{ maxWidth: 340 }}>{step.text}</T>
-        <Row gap={8}>{TUTORIAL.map((_, k) => <View key={k} style={{ width: k === i ? 24 : 8, height: 8, borderRadius: 4, backgroundColor: k === i ? color : C.line }} />)}</Row>
+      <View style={{ gap: 18, paddingTop: 60 }}>
+        <Icon name={step.icon} size={64} color={color} width={1.6} />
+        <T size={26} bold="heavy">{step.title}</T>
+        <T dim size={17} style={{ maxWidth: 340 }}>{step.text}</T>
+        <Row gap={6}>{TUTORIAL.map((_, k) => <View key={k} style={{ width: k === i ? 28 : 12, height: 3, backgroundColor: k === i ? color : C.line }} />)}</Row>
       </View>
     </Screen>
   );
@@ -137,8 +135,8 @@ export function HomeScreen({ go }: { go: (n: Nav) => void }) {
   const guard = (f: () => void) => () => (canPlay ? f() : go('permissions'));
   const join = guard(() => code.length === config.lobby.codeLength && send({ t: 'join', code }));
   const tile = (icon: string, label: string, n: Nav) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => go(n)} style={({ pressed }) => ({ flex: 1, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 18, paddingVertical: 16, alignItems: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
-      <Icon name={icon} color={C.runner} /><T size={13} bold>{label}</T>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => go(n)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderTopWidth: 1, borderTopColor: C.line, opacity: pressed ? 0.6 : 1 })}>
+      <Icon name={icon} color={C.runner} size={20} /><T bold style={{ flex: 1 }}>{label}</T><Icon name="next" color={C.dim} size={18} />
     </Pressable>
   );
   return (
@@ -147,7 +145,7 @@ export function HomeScreen({ go }: { go: (n: Nav) => void }) {
         <Row style={{ paddingTop: 8 }}>
           <Logo size={48} />
           <View style={{ flex: 1 }}><T dim size={13}>Salut</T><T size={20} bold="heavy" lines={1}>{profile.name}</T></View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Réglages" onPress={() => { setN(profile.name); setSrv(profile.server); setSheet('settings'); }} style={{ padding: 10, borderRadius: 22, backgroundColor: C.card2 }}><Icon name="sliders" /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Réglages" onPress={() => { setN(profile.name); setSrv(profile.server); setSheet('settings'); }} style={{ padding: 10 }}><Icon name="sliders" /></Pressable>
         </Row>
         {!online ? (
           <Card accent={status === 'offline' ? C.danger : C.warn}>
@@ -156,19 +154,19 @@ export function HomeScreen({ go }: { go: (n: Nav) => void }) {
           </Card>
         ) : null}
         {!canPlay ? <Card accent={C.warn}><T size={14}>La position en arrière-plan est nécessaire pour jouer.</T><Button title="Autoriser la position" small color={C.warn} onPress={() => go('permissions')} /></Card> : null}
-        <Card style={{ padding: 20, gap: 16, backgroundColor: '#18213A' }}>
+        <View style={{ gap: 14, paddingVertical: 12 }}>
           <Row><Chip text={`Mode ${NAMES.mode}`} color={C.runner} icon="refresh" /></Row>
           <H1>Prêt pour{'\n'}la traque ?</H1>
           <T dim>Crée une partie et partage le code avec tes amis.</T>
           <Button title="Créer une partie" icon="plus" disabled={!online} onPress={guard(() => send({ t: 'create' }))} />
-        </Card>
+        </View>
         <Card>
           <Label>Rejoindre une partie</Label>
           <Input value={code} onChangeText={(t) => setCode(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="CODE" maxLength={config.lobby.codeLength} autoCapitalize="characters" accessibilityLabel="Code de la partie" onSubmitEditing={join}
-            style={{ textAlign: 'center', fontSize: 26, fontWeight: '800', letterSpacing: 8 }} />
+            style={{ textAlign: 'center', fontSize: 22, fontWeight: '800', letterSpacing: 6 }} />
           <Button title="Rejoindre" kind="secondary" disabled={!online || code.length !== config.lobby.codeLength} onPress={join} />
         </Card>
-        <Row>{tile('history', 'Historique', 'history')}{tile('book', 'Règles', 'rules')}{tile('help', 'Tutoriel', 'tutorial')}</Row>
+        <View>{tile('history', 'Historique', 'history')}{tile('book', 'Règles', 'rules')}{tile('help', 'Tutoriel', 'tutorial')}</View>
         <Button title="Effacer mes données" icon="trash" kind="ghost" small onPress={() => setSheet('erase')} />
       </Screen>
       {sheet === 'settings' ? (
@@ -213,7 +211,7 @@ export function HistoryScreen({ onBack, open }: { onBack: () => void; open: (id:
         <Pressable key={h.id} accessibilityRole="button" accessibilityLabel="Revoir la partie" onPress={() => open(h.id)}>
           <Card>
             <Row>
-              <View style={{ width: 6, alignSelf: 'stretch', borderRadius: 3, backgroundColor: teamColor(h.team) }} />
+              <View style={{ width: 3, alignSelf: 'stretch', backgroundColor: teamColor(h.team) }} />
               <View style={{ flex: 1, gap: 3 }}>
                 <T bold size={16} color={!h.winner ? C.dim : h.won ? C.runner : C.danger}>{!h.winner ? 'Partie arrêtée' : h.won ? 'Victoire' : 'Défaite'}</T>
                 <T dim size={13}>{new Date(h.endedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à {new Date(h.endedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · {Math.max(1, Math.round(h.durationSec / 60))} min · {h.players} joueurs</T>

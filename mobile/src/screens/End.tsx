@@ -22,13 +22,11 @@ export function EndScreen({ openReplay }: { openReplay: (id: string) => void }) 
       <Button title="Accueil" kind="secondary" onPress={() => send({ t: 'leave' })} />
       <Button style={{ flex: 1 }} title="Revanche" icon="refresh" onPress={() => send({ t: 'rematch' })} />
     </Row>}>
-      <View style={{ alignItems: 'center', gap: 10, paddingVertical: 20 }}>
-        <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: col + '26', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={r.winner === 'hunter' ? 'radar' : r.winner ? 'spark' : 'flag'} size={48} color={col} />
-        </View>
+      <View style={{ gap: 8, paddingVertical: 16 }}>
+        <Icon name={r.winner === 'hunter' ? 'radar' : r.winner ? 'spark' : 'flag'} size={40} color={col} />
         {r.winner ? <Row><Chip text={r.winner === me.team ? 'Victoire' : 'Défaite'} color={r.winner === me.team ? C.runner : C.danger} /></Row> : null}
-        <T size={32} bold="heavy" center color={col} style={{ lineHeight: 38 }}>{r.winner ? `Les ${teamName(r.winner, true)} gagnent !` : 'Partie arrêtée'}</T>
-        <T dim center>{REASONS[r.reason]}</T>
+        <T size={30} bold="heavy" color={col} style={{ lineHeight: 38 }}>{r.winner ? `Les ${teamName(r.winner, true)} gagnent !` : 'Partie arrêtée'}</T>
+        <T dim>{REASONS[r.reason]}</T>
         <Row><Chip text={`Durée ${fmt(r.durationSec * 1000)}`} icon="clock" /></Row>
       </View>
       <Button title="Revoir les trajets" icon="play" color={C.info} onPress={() => openReplay(r.id)} />
@@ -111,7 +109,7 @@ function Player({ r, onBack }: { r: Replay; onBack: () => void }) {
     <Screen title="Rejeu" onBack={onBack} scroll={false} right={<Chip text={r.winner ? teamName(r.winner, true) : 'Arrêtée'} color={teamColor(r.winner)} />}>
       <View style={{ flex: 1 }}>
         <GameMap fit={r.zones[0]} circles={[{ id: 'z', ...zone, stroke: '#fff', width: 3, mask: true }]} lines={lines} markers={markers} />
-        {lastEvent ? <View pointerEvents="none" style={{ position: 'absolute', top: 12, left: 12, right: 64, backgroundColor: C.glass, borderRadius: 12, padding: 10 }}><T size={13} bold>{fmt(lastEvent.at * 1000)} · {lastEvent.text}</T></View> : null}
+        {lastEvent ? <View pointerEvents="none" style={{ position: 'absolute', top: 12, left: 12, right: 64, backgroundColor: C.glass, borderRadius: 3, padding: 10 }}><T size={13} bold>{fmt(lastEvent.at * 1000)} · {lastEvent.text}</T></View> : null}
       </View>
       <View style={{ padding: 14, gap: 12 }}>
         <Pressable accessibilityLabel="Avancer dans le rejeu" onLayout={(e) => (bar.current = e.nativeEvent.layout.width)} onPress={(e) => {
@@ -119,7 +117,7 @@ function Player({ r, onBack }: { r: Replay; onBack: () => void }) {
             const x = ne.locationX ?? ne.offsetX;
             if (typeof x === 'number' && Number.isFinite(x)) setT(Math.max(0, Math.min(1, x / bar.current)) * total);
           }} style={{ height: 24, justifyContent: 'center' }}>
-          <View pointerEvents="none" style={{ height: 6, borderRadius: 3, backgroundColor: C.line }}><View style={{ width: `${(t / total) * 100}%`, height: 6, borderRadius: 3, backgroundColor: C.runner }} /></View>
+          <View pointerEvents="none" style={{ height: 4, backgroundColor: C.line }}><View style={{ width: `${(t / total) * 100}%`, height: 4, backgroundColor: C.runner }} /></View>
         </Pressable>
         <Row>
           <IconButton icon={playing ? 'pause' : 'play'} label={playing ? 'Pause' : 'Lecture'} bg={C.runner} color={C.ink} onPress={() => { if (t >= total) setT(0); setPlaying(!playing); }} />
@@ -129,7 +127,7 @@ function Player({ r, onBack }: { r: Replay; onBack: () => void }) {
         </Row>
         <ScrollView style={{ maxHeight: 130 }} contentContainerStyle={{ gap: 6 }}>
           {tab === 'players' ? r.players.map((p) => (
-            <Row key={p.id}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: teamColor(teamAt(p, t)) }} /><T size={14} style={{ flex: 1 }}>{p.name}{p.id === r.you ? ' (toi)' : ''}</T>
+            <Row key={p.id}><View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: teamColor(teamAt(p, t)) }} /><T size={14} style={{ flex: 1 }}>{p.name}{p.id === r.you ? ' (toi)' : ''}</T>
               <T dim size={12}>{p.leftAt !== null ? `Départ à ${fmt(p.leftAt * 1000)}` : p.capturedAt !== null ? `Capture à ${fmt(p.capturedAt * 1000)}` : teamName(p.initialTeam)}</T></Row>
           )) : r.events.map((e, i) => (
             <Pressable key={i} onPress={() => setT(e.at)}><Row><T size={13} color={C.runner} style={{ width: 44 }}>{fmt(e.at * 1000)}</T><T size={13} style={{ flex: 1 }}>{e.text}</T></Row></Pressable>

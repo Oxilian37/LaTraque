@@ -24,7 +24,7 @@ function PlayerRow({ p, me, onKick, right }: { p: PlayerView; me: boolean; onKic
   const col = p.team ? teamColor(p.team) : p.volunteer ? C.hunter : C.info;
   return (
     <Row style={{ opacity: p.connected ? 1 : 0.5, minHeight: 38 }}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: alpha(col, 0.18), alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: talking ? col : 'transparent' }}>
+      <View style={{ width: 32, height: 32, borderRadius: 3, alignItems: 'center', justifyContent: 'center', borderWidth: talking ? 2 : 1, borderColor: talking ? col : alpha(col, 0.6) }}>
         {talking ? <Icon name="mic" size={18} color={col} /> : p.agent ? <Icon name={p.agent} size={20} color={col} /> : <T bold color={col}>{p.name[0]?.toUpperCase()}</T>}
       </View>
       <View style={{ flex: 1 }}>
@@ -38,8 +38,8 @@ function PlayerRow({ p, me, onKick, right }: { p: PlayerView; me: boolean; onKic
 }
 
 const Stat = ({ icon, value, label }: { icon: string; value: string; label: string }) => (
-  <View style={{ flex: 1, alignItems: 'center' }}>
-    <Row gap={5}><Icon name={icon} size={15} color={C.dim} /><T bold size={16}>{value}</T></Row><T dim size={11}>{label}</T>
+  <View style={{ flex: 1 }}>
+    <Row gap={5}><Icon name={icon} size={15} color={C.dim} /><T bold size={16}>{value}</T></Row><T dim size={12}>{label}</T>
   </View>
 );
 
@@ -63,19 +63,19 @@ export function LobbyScreen() {
           </Row>
         </>}>
         <Pressable accessibilityRole="button" accessibilityLabel="Partager le code" onPress={() => shareCode(v.code)}>
-          <Card style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View style={{ flex: 1 }}>
               <Label>Code de la partie</Label>
               <Text testID="room-code" style={{ fontSize: 38, fontWeight: '900', color: C.runner, letterSpacing: 8, lineHeight: 46 }}>{v.code}</Text>
             </View>
             <View style={{ alignItems: 'center', gap: 4 }}>
-              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center' }}><Icon name="share" size={20} /></View>
-              <T dim size={11}>Partager</T>
+              <Icon name="share" size={20} />
+              <T dim size={12}>Partager</T>
             </View>
-          </Card>
+          </View>
         </Pressable>
         <TalkBar />
-        <Card style={{ padding: 14, gap: 10 }}>
+        <Card>
           <Row><View style={{ flex: 1 }}><Label>Partie · mode {NAMES.mode}</Label></View>{v.isHost ? <Button title={v.center ? 'Modifier' : 'Préparer'} icon="sliders" small kind={v.center ? 'secondary' : 'primary'} color={C.warn} onPress={() => setEdit(true)} style={{ minHeight: 34 }} /> : null}</Row>
           <Row>
             <Stat icon="clock" value={`${v.settings.durationMin} min`} label="Durée" />
@@ -84,8 +84,8 @@ export function LobbyScreen() {
           </Row>
           {!v.center ? <T size={13} color={C.warn} center>La zone de jeu n’est pas encore placée.</T> : null}
         </Card>
-        <Card style={{ padding: 14 }}><Toggle title={`Volontaire pour être ${NAMES.hunter}`} sub={`${v.huntersNeeded} ${teamName('hunter', v.huntersNeeded > 1)} au départ, le sort complète.`} on={me.volunteer} onChange={(on) => send({ t: 'volunteer', on })} color={C.hunter} /></Card>
-        <Card style={{ padding: 14, gap: 10 }}>
+        <Card><Toggle title={`Volontaire pour être ${NAMES.hunter}`} sub={`${v.huntersNeeded} ${teamName('hunter', v.huntersNeeded > 1)} au départ, le sort complète.`} on={me.volunteer} onChange={(on) => send({ t: 'volunteer', on })} color={C.hunter} /></Card>
+        <Card>
           <Row><View style={{ flex: 1 }}><Label>Joueurs ({v.players.length})</Label></View>
             {dev && v.isHost ? <Pressable accessibilityRole="button" accessibilityLabel="Ajouter 3 joueurs simulés" onPress={() => send({ t: 'dev', action: 'bot', value: 3 })}><Chip text="+3 bots" color={C.info} /></Pressable> : null}
             <T dim size={13}>{readyCount}/{v.players.length} prêts</T></Row>
@@ -125,7 +125,7 @@ function SettingsScreen({ v, onDone }: { v: RoomView; onDone: () => void }) {
             <GameMap key={origin.k} fit={{ ...origin.p, radius: st.zoneDiameter / 2 }} fitScale={0.85} onCenter={setCenter}
               circles={[{ id: 'z', ...center, radius: st.zoneDiameter / 2, stroke: '#5E8C00', fill: 'rgba(200,245,96,0.18)', width: 3, mask: true }]} />
             <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -6, marginTop: -6, width: 12, height: 12, borderRadius: 6, backgroundColor: C.ink, borderWidth: 2, borderColor: '#fff' }} />
-            <View pointerEvents="none" style={{ position: 'absolute', top: 12, left: 12, right: 64, backgroundColor: C.glass, borderRadius: 12, padding: 10 }}><T size={13} bold>Déplace la carte pour centrer la zone</T></View>
+            <View pointerEvents="none" style={{ position: 'absolute', top: 12, left: 12, right: 64, backgroundColor: C.glass, borderRadius: 3, padding: 10 }}><T size={13} bold>Déplace la carte pour centrer la zone</T></View>
             <View style={{ position: 'absolute', right: 12, bottom: 12 }}><IconButton icon="target" label="Ma position" bg={C.glass} onPress={locate} /></View>
           </>
         ) : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><T dim>Recherche de ta position…</T></View>}
@@ -154,12 +154,11 @@ export function SelectionScreen() {
   if (step === 'agent') return (
     <View style={{ flex: 1 }}>
       <Screen title="Choisis ton agent" right={exit} footer={<Button title="Continuer" color={col} disabled={!me.agent} onPress={() => setStep(me.safety ? 'wait' : 'safety')} />}>
-        <Card accent={col} style={{ alignItems: 'center', gap: 6 }}>
-          <Icon name={team === 'hunter' ? 'radar' : 'spark'} size={34} color={col} />
+        <View style={{ gap: 4, paddingVertical: 6 }}>
           <Label color={col}>Tu es</Label>
-          <T size={32} bold="heavy" color={col}>{teamName(team)}</T>
-          <T dim center size={14}>{team === 'hunter' ? `Capture toutes les ${NAMES.runners} avant la fin du chrono.` : `Échappe aux ${NAMES.hunters} jusqu’à la fin du chrono.`}</T>
-        </Card>
+          <Row><Icon name={team === 'hunter' ? 'radar' : 'spark'} size={28} color={col} /><T size={30} bold="heavy" color={col}>{teamName(team)}</T></Row>
+          <T dim size={14}>{team === 'hunter' ? `Capture toutes les ${NAMES.runners} avant la fin du chrono.` : `Échappe aux ${NAMES.hunters} jusqu’à la fin du chrono.`}</T>
+        </View>
         {agents.map((a) => {
           const sel = me.agent === a.id;
           const pw = a.powers[team];
@@ -167,7 +166,7 @@ export function SelectionScreen() {
             <Pressable key={a.id} accessibilityRole="radio" accessibilityLabel={a.name} accessibilityState={{ selected: sel }} onPress={() => send({ t: 'agent', agent: a.id })}>
               <Card accent={sel ? a.color : undefined}>
                 <Row gap={12}>
-                  <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: alpha(a.color, 0.18), alignItems: 'center', justifyContent: 'center' }}><Icon name={a.id} size={28} color={a.color} /></View>
+                  <Icon name={a.id} size={28} color={a.color} />
                   <View style={{ flex: 1 }}><T size={19} bold="heavy">{a.name}</T><T size={13} color={a.color} bold>{a.title}</T></View>
                   {sel ? <Icon name="check" color={a.color} width={3} /> : null}
                 </Row>

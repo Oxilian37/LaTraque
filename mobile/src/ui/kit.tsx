@@ -20,7 +20,7 @@ export const C = {
   warn: '#FFC247',
   info: '#6CB8FF',
   ink: '#0B1020',
-  glass: 'rgba(11,16,32,0.92)',
+  glass: 'rgba(11,16,32,0.96)',
 };
 export const teamColor = (t: Team | null | undefined) => (t === 'hunter' ? C.hunter : t === 'runner' ? C.runner : C.dim);
 export const alpha = (hex: string, a: number) => hex + Math.round(a * 255).toString(16).padStart(2, '0');
@@ -52,30 +52,30 @@ export function Row({ children, gap = 10, style }: { children: ReactNode; gap?: 
 }
 
 export function Card({ children, style, accent }: { children: ReactNode; style?: StyleProp<ViewStyle>; accent?: string }) {
-  return <View style={[s.card, accent ? { borderColor: alpha(accent, 0.5), backgroundColor: alpha(accent, 0.08) } : null, style]}>{children}</View>;
+  return <View style={[s.card, accent ? { borderTopWidth: 0, borderLeftWidth: 3, borderLeftColor: accent, paddingLeft: 12, paddingVertical: 6 } : null, style]}>{children}</View>;
 }
 
 export function Button({ title, onPress, kind = 'primary', color = C.runner, icon, disabled, loading, small, style, testID }: {
   title: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'ghost' | 'danger'; color?: string; icon?: string; disabled?: boolean; loading?: boolean; small?: boolean; style?: StyleProp<ViewStyle>; testID?: string;
 }) {
   const fg = kind === 'primary' ? C.ink : kind === 'danger' ? C.danger : kind === 'ghost' ? C.dim : C.text;
-  const bg = kind === 'primary' ? color : kind === 'secondary' ? C.card2 : kind === 'danger' ? alpha(C.danger, 0.12) : 'transparent';
+  const bg = kind === 'primary' ? color : 'transparent';
   return (
     <Pressable
       testID={testID} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!disabled }}
       disabled={disabled || loading} onPress={() => { tap(); onPress(); }}
-      style={({ pressed }) => [s.btn, small && s.btnSmall, { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 }, kind === 'secondary' && { borderWidth: 1, borderColor: C.line }, style]}
+      style={({ pressed }) => [s.btn, small && s.btnSmall, { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 }, kind === 'secondary' && { borderWidth: 1, borderColor: C.faint }, kind === 'danger' && { borderWidth: 1, borderColor: C.danger }, style]}
     >
-      {loading ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} size={small ? 16 : 20} color={fg} width={2.4} /> : null}
+      {loading ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} size={small ? 16 : 18} color={fg} width={2.4} /> : null}
       <T bold center size={small ? 14 : 16} color={fg} style={{ flexShrink: 1 }}>{title}</T>
     </Pressable>
   );
 }
 
-export function IconButton({ icon, onPress, label, color = C.text, bg = C.card2, size = 42 }: { icon: string; onPress: () => void; label: string; color?: string; bg?: string; size?: number }) {
+export function IconButton({ icon, onPress, label, color = C.text, bg = 'transparent', size = 42 }: { icon: string; onPress: () => void; label: string; color?: string; bg?: string; size?: number }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tap(); onPress(); }} hitSlop={6}
-      style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ width: size, height: size, borderRadius: 4, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
       <Icon name={icon} size={size * 0.48} color={color} />
     </Pressable>
   );
@@ -87,9 +87,9 @@ export function Input(props: TextInputProps) {
 
 export function Chip({ text, color = C.dim, icon }: { text: string; color?: string; icon?: string }) {
   return (
-    <View style={[s.chip, { backgroundColor: alpha(color, 0.15) }]}>
+    <View style={s.chip}>
       {icon ? <Icon name={icon} size={13} color={color} width={2.5} /> : null}
-      <T size={12} bold color={color}>{text}</T>
+      <T size={13} bold color={color}>{text}</T>
     </View>
   );
 }
@@ -101,8 +101,8 @@ export function Toggle({ on, onChange, title, sub, color = C.runner }: { on: boo
         <T bold>{title}</T>
         {sub ? <T dim size={13}>{sub}</T> : null}
       </View>
-      <View style={{ width: 50, height: 30, borderRadius: 15, padding: 3, backgroundColor: on ? color : C.line, alignItems: on ? 'flex-end' : 'flex-start' }}>
-        <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: on ? C.ink : C.dim }} />
+      <View style={{ width: 44, height: 26, borderRadius: 4, padding: 3, backgroundColor: on ? color : C.faint, alignItems: on ? 'flex-end' : 'flex-start' }}>
+        <View style={{ width: 20, height: 20, borderRadius: 2, backgroundColor: on ? C.ink : C.text }} />
       </View>
     </Pressable>
   );
@@ -111,7 +111,7 @@ export function Toggle({ on, onChange, title, sub, color = C.runner }: { on: boo
 export function Stepper({ label, value, min, max, step, format, onChange }: { label: string; value: number; min: number; max: number; step: number; format: (v: number) => string; onChange: (v: number) => void }) {
   const b = (d: number, icon: string, l: string) => {
     const n = Math.max(min, Math.min(max, value + d));
-    return <View style={{ opacity: n === value ? 0.35 : 1 }}><IconButton icon={icon} label={`${l} : ${label}`} onPress={() => n !== value && onChange(n)} /></View>;
+    return <View style={{ opacity: n === value ? 0.35 : 1 }}><IconButton bg={C.card2} icon={icon} label={`${l} : ${label}`} onPress={() => n !== value && onChange(n)} /></View>;
   };
   return (
     <Row>
@@ -129,14 +129,14 @@ export function Screen({ title, onBack, right, children, footer, scroll = true }
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
       <View style={s.frame}>
         {title || onBack ? (
-          <Row style={{ paddingHorizontal: 16, paddingVertical: 10, minHeight: 60 }}>
+          <Row style={{ paddingHorizontal: onBack ? 8 : 20, paddingRight: 12, paddingVertical: 6, minHeight: 54 }}>
             {onBack ? <IconButton icon="back" label="Retour" onPress={onBack} /> : null}
             <T size={20} bold="heavy" style={{ flex: 1 }} lines={1}>{title}</T>
             {right}
           </Row>
         ) : null}
         {scroll ? (
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingTop: title ? 6 : 16, gap: 12, paddingBottom: footer ? 16 : ins.bottom + 24 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingTop: title ? 4 : 16, gap: 16, paddingBottom: footer ? 16 : ins.bottom + 24 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         ) : <View style={{ flex: 1 }}>{children}</View>}
         {footer ? <View style={[s.footer, { paddingBottom: Math.max(ins.bottom, 14) }]}>{footer}</View> : null}
       </View>
@@ -194,12 +194,12 @@ export function Empty({ icon, text }: { icon: string; text: string }) {
 
 const s = StyleSheet.create({
   frame: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center' },
-  card: { backgroundColor: C.card, borderRadius: 20, padding: 16, gap: 12, borderWidth: 1, borderColor: C.line },
-  btn: { minHeight: 54, borderRadius: 16, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  btnSmall: { minHeight: 40, borderRadius: 12, paddingHorizontal: 12 },
-  input: { backgroundColor: C.card2, borderWidth: 1, borderColor: C.line, borderRadius: 16, color: C.text, fontSize: 18, paddingHorizontal: 16, minHeight: 56 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99 },
-  footer: { padding: 16, paddingTop: 12, gap: 8, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg },
-  sheet: { width: '100%', maxWidth: 520, alignSelf: 'center', maxHeight: '85%', backgroundColor: C.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18, borderWidth: 1, borderColor: C.line },
-  toast: { maxWidth: 460, width: '100%', backgroundColor: C.card2, borderRadius: 14, borderLeftWidth: 5, paddingVertical: 11, paddingHorizontal: 14, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
+  card: { paddingTop: 14, gap: 10, borderTopWidth: 1, borderTopColor: C.line },
+  btn: { minHeight: 48, borderRadius: 4, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  btnSmall: { minHeight: 40, paddingHorizontal: 12 },
+  input: { backgroundColor: 'transparent', borderWidth: 1, borderColor: C.faint, borderRadius: 4, color: C.text, fontSize: 18, paddingHorizontal: 14, minHeight: 50 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 2 },
+  footer: { paddingHorizontal: 20, paddingTop: 12, gap: 8, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg },
+  sheet: { width: '100%', maxWidth: 520, alignSelf: 'center', maxHeight: '85%', backgroundColor: C.bg, borderTopLeftRadius: 6, borderTopRightRadius: 6, padding: 20, borderTopWidth: 1, borderColor: C.faint },
+  toast: { maxWidth: 460, width: '100%', backgroundColor: C.card2, borderRadius: 3, borderLeftWidth: 4, paddingVertical: 10, paddingHorizontal: 12, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 6 },
 });

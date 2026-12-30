@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NAMES, getAgents, teamName } from '@shared/content';
 import { COMPASS_FROM, COMPASS_LABELS, distance, offset } from '@shared/geo';
@@ -23,21 +23,11 @@ function Arrow({ dir, color, size = 26 }: { dir: number; color: string; size?: n
   return <View style={{ transform: [{ rotate: `${dir * 45}deg` }] }}><Icon name="arrow" size={size} color={color} width={3} /></View>;
 }
 
-function Pulse({ color, size }: { color: string; size: number }) {
-  const [a] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const l = Animated.loop(Animated.timing(a, { toValue: 1, duration: 1400, easing: Easing.out(Easing.ease), useNativeDriver: Platform.OS !== 'web' }));
-    l.start();
-    return () => l.stop();
-  }, [a]);
-  return <Animated.View style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: color, opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.9, 0] }), transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.5] }) }] }} />;
-}
-
 const Timer = ({ icon, label, value, color = C.text }: { icon: string; label: string; value: string; color?: string }) => (
-  <View style={{ flex: 1, alignItems: 'center' }}>
-    <Row gap={4}><Icon name={icon} size={13} color={color === C.text ? C.dim : color} /><T size={11} dim>{label}</T></Row>
-    <T bold size={15} color={color} style={{ fontVariant: ['tabular-nums'] }}>{value}</T>
-  </View>
+  <Row gap={4} style={{ flexGrow: 1, justifyContent: 'center' }}>
+    <Icon name={icon} size={13} color={color === C.text ? C.dim : color} /><T size={12} dim lines={1}>{label}</T>
+    <T bold size={14} lines={1} color={color} style={{ fontVariant: ['tabular-nums'] }}>{value}</T>
+  </Row>
 );
 
 export function GameScreen() {
@@ -72,11 +62,11 @@ export function GameScreen() {
   const markers: MapMarker[] = [];
   g.missions.forEach((m, i) => markers.push({
     id: m.id, lat: m.lat, lng: m.lng, z: 1, label: `${NAMES.mission} ${i + 1}`, onPress: () => { clearAnswer(); setMission(m.id); },
-    node: <View style={{ width: 28, height: 28, borderRadius: 8, transform: [{ rotate: '45deg' }], backgroundColor: m.solved ? '#8A90A0' : MISSION, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+    node: <View style={{ width: 26, height: 26, borderRadius: 2, transform: [{ rotate: '45deg' }], backgroundColor: m.solved ? '#8A90A0' : MISSION, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ transform: [{ rotate: '-45deg' }] }}><Icon name={m.solved ? 'check' : 'help'} size={16} width={3} /></View>
     </View>,
   }));
-  for (const t of g.traps) markers.push({ ...t, z: 2, node: <View style={{ backgroundColor: C.ink, borderRadius: 12, padding: 4, borderWidth: 2, borderColor: col }}><Icon name={t.kind === 'trap' ? 'silex' : 'mirage'} size={14} color={col} /></View> });
+  for (const t of g.traps) markers.push({ ...t, z: 2, node: <View style={{ backgroundColor: C.ink, borderRadius: 3, padding: 4, borderWidth: 2, borderColor: col }}><Icon name={t.kind === 'trap' ? 'silex' : 'mirage'} size={14} color={col} /></View> });
   for (const m of g.markers) markers.push({ id: m.id, lat: m.self && pos ? pos.lat : m.lat, lng: m.self && pos ? pos.lng : m.lng, z: m.self ? 5 : m.enemy ? 4 : 3, node: <Dot color={teamColor(m.team)} self={m.self} ring={m.enemy} label={m.self ? undefined : m.name} /> });
   if (pos && !g.markers.some((m) => m.self)) markers.push({ id: 'me', ...pos, z: 5, node: <Dot color={col} self /> });
 
@@ -90,12 +80,12 @@ export function GameScreen() {
     const ready = g.me.canAct && !used && !wait;
     return (
       <Pressable accessibilityRole="button" accessibilityLabel={pw[slot].name} onPress={() => setPanel(slot)}
-        style={({ pressed }) => [st.power, { borderColor: ready ? agent.color : C.line, opacity: pressed ? 0.7 : 1 }]}>
+        style={({ pressed }) => [st.power, slot === 'ultimate' && { borderLeftWidth: 1 }, { opacity: pressed ? 0.6 : 1 }]}>
         <Row gap={6}>
           <Icon name={slot === 'small' ? 'bolt' : 'star'} size={16} color={ready ? agent.color : C.faint} />
-          <T bold size={13} lines={1} style={{ flex: 1 }} color={ready ? C.text : C.dim}>{pw[slot].name}</T>
+          <T bold size={14} lines={1} style={{ flex: 1 }} color={ready ? C.text : C.dim}>{pw[slot].name}</T>
         </Row>
-        <T size={12} bold color={ready ? agent.color : C.faint} style={{ fontVariant: ['tabular-nums'] }}>
+        <T size={13} bold color={ready ? agent.color : C.dim} style={{ fontVariant: ['tabular-nums'] }}>
           {used ? 'Utilisé' : wait ? fmt(cooldown) : !g.me.canAct ? 'En attente' : slot === 'small' && g.me.reserve ? `Prêt ×${1 + g.me.reserve}` : slot === 'small' ? 'Prêt' : 'Usage unique'}
         </T>
       </Pressable>
@@ -105,31 +95,31 @@ export function GameScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <GameMap fit={{ ...(v.center ?? g.zone), radius: v.settings.zoneDiameter / 2 }} follow={pos} circles={circles} markers={markers}
-        controlsTop={topH + 8} attributionBottom={botH} offsetY={(topH - botH) / 2} fitScale={1.25}
+        controlsTop={topH + 10} attributionBottom={botH} offsetY={(topH - botH) / 2} fitScale={1.25}
         onPress={sim ? (p) => simMove(p, !walk) : undefined} />
 
       {/* Haut */}
-      <View pointerEvents="box-none" onLayout={(e) => setTopH(e.nativeEvent.layout.height)} style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: ins.top + 8, paddingHorizontal: 12, gap: 8 }}>
-        <View style={st.hud}>
+      <View pointerEvents="box-none" onLayout={(e) => setTopH(e.nativeEvent.layout.height)} style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+        <View style={[st.hud, { paddingTop: ins.top + 6 }]}>
           <Row>
-            <View style={{ flex: 1, gap: 4 }}>
+            <View style={{ flex: 1 }}>
               <Row><Chip text={teamName(team)} color={col} icon={team === 'hunter' ? 'radar' : 'spark'} /></Row>
               <T size={12} dim>{g.runnersLeft} {teamName('runner', g.runnersLeft > 1)} en fuite</T>
             </View>
             <View style={{ alignItems: 'center' }}>
               <T size={11} bold color={g.hunting ? C.dim : C.runner} style={{ letterSpacing: 1 }}>{g.hunting ? 'TEMPS RESTANT' : 'AVANCE'}</T>
-              <T size={30} bold="heavy" style={{ fontVariant: ['tabular-nums'], lineHeight: 34 }}>{fmt((g.hunting ? g.endsAt : g.huntAt) - now)}</T>
+              <T size={28} bold="heavy" style={{ fontVariant: ['tabular-nums'], lineHeight: 32 }}>{fmt((g.hunting ? g.endsAt : g.huntAt) - now)}</T>
             </View>
-            <Row gap={6} style={{ flex: 1, justifyContent: 'flex-end' }}>
-              <IconButton icon="flag" label={NAMES.missions} size={38} onPress={() => setPanel('missions')} />
-              <IconButton icon="menu" label="Menu" size={38} onPress={() => setPanel('menu')} />
+            <Row gap={0} style={{ flex: 1, justifyContent: 'flex-end' }}>
+              <IconButton icon="flag" label={NAMES.missions} size={40} onPress={() => setPanel('missions')} />
+              <IconButton icon="menu" label="Menu" size={40} onPress={() => setPanel('menu')} />
             </Row>
           </Row>
-          <Row style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8 }}>
+          <Row gap={6} style={{ borderTopWidth: 1, borderTopColor: C.line, paddingVertical: 7, paddingRight: 6, flexWrap: 'wrap' }}>
             <Timer icon="radar" label={NAMES.scan} value={g.nextScanAt ? fmt(g.nextScanAt - now) : '—'} />
             <Timer icon="shrink" label={`Zone ${g.shrinksDone}/${config.zone.shrinkAt.length}`} value={g.nextShrinkAt ? fmt(g.nextShrinkAt - now) : 'Finale'} color={g.nextZone ? C.warn : C.text} />
             {g.hunting ? null : <Timer icon="clock" label="Fin" value={fmt(g.endsAt - now)} />}
-            {team === 'hunter' && g.sectors.length ? <Timer icon="eye" label="Repéré il y a" value={fmt(now - g.sectors[0].at)} /> : null}
+            {team === 'hunter' && g.sectors.length ? <Timer icon="eye" label="Il y a" value={fmt(now - g.sectors[0].at)} /> : null}
           </Row>
         </View>
         {status !== 'online' ? <Banner color={C.danger} icon="warn" text="Réseau perdu. Reconnexion…" /> : null}
@@ -139,29 +129,29 @@ export function GameScreen() {
         {shielded ? <Banner color={C.info} icon="shield" text={`${NAMES.shield} : indétectable encore ${fmt(g.me.shieldUntil - now)}`} /> : null}
         {g.alert && !g.contact ? (
           <View style={[st.banner, { backgroundColor: '#C92A2A' }]}>
-            <Arrow dir={g.alert.dir} color="#fff" />
+            <Arrow dir={g.alert.dir} color="#fff" size={22} />
             <T bold style={{ flex: 1 }}>{`Un ${NAMES.hunter} arrive ${COMPASS_FROM[g.alert.dir]}`}</T>
           </View>
         ) : null}
         {heat ? (
-          <View style={[st.banner, { backgroundColor: C.glass, borderWidth: 1.5, borderColor: heat.color }]}>
-            <Row gap={4} style={{ alignItems: 'flex-end' }}>{[1, 2, 3].map((i) => <View key={i} style={{ width: 8, height: 8 + i * 6, borderRadius: 3, backgroundColor: i <= heat.n ? heat.color : C.line }} />)}</Row>
-            <T bold="heavy" size={18} color={heat.color} style={{ flex: 1 }}>{heat.label}</T>
-            <T size={12} dim>{['Cherche dans les secteurs', 'Une piste lointaine', 'Tu te rapproches', 'Tout près de toi !'][heat.n]}</T>
+          <View style={[st.banner, { backgroundColor: C.glass, borderLeftWidth: 4, borderLeftColor: heat.color }]}>
+            <Row gap={4} style={{ alignItems: 'flex-end' }}>{[1, 2, 3].map((i) => <View key={i} style={{ width: 6, height: 6 + i * 5, backgroundColor: i <= heat.n ? heat.color : C.line }} />)}</Row>
+            <T bold="heavy" size={17} color={heat.color} style={{ flex: 1 }}>{heat.label}</T>
+            <T size={13} dim>{['Cherche dans les secteurs', 'Une piste lointaine', 'Tu te rapproches', 'Tout près de toi !'][heat.n]}</T>
           </View>
         ) : null}
-        {g.effects.length ? <Row gap={6} style={{ flexWrap: 'wrap' }}>{g.effects.map((e) => (
-          <View key={e.label} style={{ backgroundColor: C.glass, borderRadius: 99 }}><Chip text={e.until ? `${e.label} ${fmt(e.until - now)}` : e.label} color={e.good ? C.runner : C.danger} /></View>
+        {g.effects.length ? <Row gap={16} style={[st.banner, { backgroundColor: C.glass, flexWrap: 'wrap', paddingVertical: 4 }]}>{g.effects.map((e) => (
+          <Chip key={e.label} text={e.until ? `${e.label} ${fmt(e.until - now)}` : e.label} color={e.good ? C.runner : C.danger} />
         ))}</Row> : null}
         {g.contact && peek ? <Pressable onPress={() => setPeek(false)}><Banner color={C.danger} icon="bolt" text={`${NAMES.contact} en cours · ${fmt(g.contact.endsAt - now)} · Afficher`} /></Pressable> : null}
       </View>
 
-      {sim ? <View style={{ position: 'absolute', left: 12, bottom: botH + 26 }}><IconButton icon="move" label="Simulation" bg={C.glass} color={C.info} onPress={() => setPanel('sim')} /></View> : null}
+      {sim ? <View style={{ position: 'absolute', left: 10, bottom: botH + 24 }}><IconButton icon="move" label="Simulation" bg={C.glass} color={C.info} onPress={() => setPanel('sim')} /></View> : null}
 
       {/* Bas */}
-      <View pointerEvents="box-none" onLayout={(e) => setBotH(e.nativeEvent.layout.height)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 12, paddingBottom: Math.max(ins.bottom, 12), gap: 10 }}>
-        {nearby && !g.contact ? <Button title={`Résoudre l’énigme · ${nearby.place}`} icon="help" color="#B9A3FF" small onPress={() => { clearAnswer(); setMission(nearby.id); }} /> : null}
-        <Row gap={10}>
+      <View pointerEvents="box-none" onLayout={(e) => setBotH(e.nativeEvent.layout.height)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.glass, paddingBottom: ins.bottom }}>
+        {nearby && !g.contact ? <Button title={`Résoudre l’énigme · ${nearby.place}`} icon="help" color="#B9A3FF" small style={{ borderRadius: 0, minHeight: 44 }} onPress={() => { clearAnswer(); setMission(nearby.id); }} /> : null}
+        <Row gap={0}>
           {powerBtn('small')}
           {powerBtn('ultimate')}
           <TalkButton color={col} />
@@ -172,16 +162,16 @@ export function GameScreen() {
 
       {g.me.convertAt ? (
         <View style={[StyleSheet.absoluteFill, st.overlay, { backgroundColor: '#2A0F0B' }]}>
-          <View style={{ width: 200, height: 200, alignItems: 'center', justifyContent: 'center' }}>
-            <Pulse color={C.hunter} size={160} />
-            <T size={64} bold="heavy" color={C.hunter} style={{ lineHeight: 76 }}>{Math.max(0, Math.ceil((g.me.convertAt - now) / 1000))}</T>
-          </View>
-          <T size={28} bold="heavy" center>Tu changes de camp</T>
-          <T dim center size={16}>Dans un instant, tu rejoins les {NAMES.hunters}. {agent.name} reste avec toi.</T>
-          <Card style={{ alignSelf: 'stretch' }}>
+          <View style={{ width: '100%', maxWidth: 420, gap: 12 }}>
+          <Label color={C.hunter}>Changement de camp</Label>
+          <T size={72} bold="heavy" color={C.hunter} style={{ lineHeight: 80, fontVariant: ['tabular-nums'] }}>{Math.max(0, Math.ceil((g.me.convertAt - now) / 1000))}</T>
+          <T size={26} bold="heavy">Tu changes de camp</T>
+          <T dim size={16}>Dans un instant, tu rejoins les {NAMES.hunters}. {agent.name} reste avec toi.</T>
+          <Card accent={C.hunter} style={{ marginTop: 8 }}>
             <T bold color={agent.color}>{NAMES.small} · {agent.powers.hunter.small.name}</T><T dim size={14}>{agent.powers.hunter.small.text}</T>
             <T bold color={agent.color}>{NAMES.ultimate} · {agent.powers.hunter.ultimate.name}</T><T dim size={14}>{g.me.ultimateUsed ? 'Déjà utilisé dans cette partie.' : agent.powers.hunter.ultimate.text}</T>
           </Card>
+          </View>
         </View>
       ) : null}
 
@@ -204,7 +194,7 @@ export function GameScreen() {
           <T dim size={14}>Approche-toi à {config.missions.radius} m et résous l’énigme pour recharger ton {NAMES.small.toLowerCase()}.</T>
           {[...g.missions].sort((a, b) => Number(a.solved) - Number(b.solved) || (pos ? distance(pos, a) - distance(pos, b) : 0)).map((m) => (
             <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={m.place} onPress={() => { clearAnswer(); setPanel(null); setMission(m.id); }}>
-              <Row style={{ backgroundColor: C.card2, borderRadius: 14, padding: 14 }}>
+              <Row style={{ borderTopWidth: 1, borderTopColor: C.line, minHeight: 48 }}>
                 <Icon name={m.solved ? 'check' : 'help'} color={m.solved ? C.runner : '#B9A3FF'} />
                 <T bold style={{ flex: 1 }} lines={1}>{m.place}</T>
                 <T dim size={13}>{m.solved ? 'Résolue' : pos ? fmtDist(distance(pos, m)) : ''}</T>
@@ -222,7 +212,7 @@ export function GameScreen() {
           {Platform.OS !== 'web' && profile.mic ? <Toggle title="Parler écran verrouillé" sub="Le bouton lecture de l’écran verrouillé ouvre le talkie. Le micro reste en veille." on={profile.lockTalk} onChange={enableLockTalk} /> : null}
           <Label>Joueurs</Label>
           {v.players.filter((p) => !p.left).map((p) => (
-            <Row key={p.id}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: teamColor(p.team) }} /><T style={{ flex: 1 }}>{p.name}</T><T dim size={13}>{p.connected ? teamName(p.team!) : 'Hors ligne'}</T></Row>
+            <Row key={p.id}><View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: teamColor(p.team) }} /><T style={{ flex: 1 }}>{p.name}</T><T dim size={13}>{p.connected ? teamName(p.team!) : 'Hors ligne'}</T></Row>
           ))}
           {v.isHost ? <Button title="Arrêter la partie" kind="danger" onPress={() => setPanel('stop')} /> : null}
           <Button title="Quitter la partie" icon="exit" kind="ghost" onPress={() => setPanel('leave')} />
@@ -252,7 +242,7 @@ export function GameScreen() {
 
 function Banner({ color, icon, text }: { color: string; icon: string; text: string }) {
   return (
-    <View style={[st.banner, { backgroundColor: C.glass, borderWidth: 1.5, borderColor: color }]}>
+    <View style={[st.banner, { backgroundColor: C.glass, borderLeftWidth: 4, borderLeftColor: color }]}>
       <Icon name={icon} color={color} size={20} /><T bold size={14} color={color} style={{ flex: 1 }}>{text}</T>
     </View>
   );
@@ -265,18 +255,20 @@ function ContactOverlay({ g, now, onPeek, spark }: { g: GameView; now: number; o
   const ins = useSafeAreaInsets();
   return (
     <View style={[StyleSheet.absoluteFill, st.overlay, { backgroundColor: runner ? '#4A0A1B' : '#3D1708', paddingTop: ins.top + 20, paddingBottom: ins.bottom + 20 }]}>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, width: '100%', maxWidth: 420 }}>
+      <View style={{ flex: 1, justifyContent: 'center', gap: 14, width: '100%', maxWidth: 420 }}>
         <Label color="#FFB3C0">{runner ? `${c.others.join(', ')} ${c.others.length > 1 ? 'sont' : 'est'} tout près` : 'Cible à portée'}</Label>
-        <T size={44} bold="heavy" center style={{ lineHeight: 50, letterSpacing: -1 }}>{NAMES.contact}</T>
-        <View style={{ width: 210, height: 210, alignItems: 'center', justifyContent: 'center' }}>
-          <Pulse color={C.danger} size={170} />
-          <View style={{ width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 3, borderColor: C.danger, alignItems: 'center', justifyContent: 'center' }}>
-            <T size={42} bold="heavy" style={{ fontVariant: ['tabular-nums'], lineHeight: 50 }}>{fmt(c.endsAt - now)}</T>
-            <Row gap={4}><Arrow dir={c.dir} color="#FFB3C0" size={16} /><T size={13} color="#FFB3C0" bold>{COMPASS_LABELS[c.dir]}</T></Row>
+        <T size={40} bold="heavy" style={{ lineHeight: 46, letterSpacing: -1 }}>{NAMES.contact}</T>
+        <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(255,179,192,0.35)', paddingVertical: 18, gap: 14 }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T size={64} bold="heavy" style={{ fontVariant: ['tabular-nums'], lineHeight: 72 }}>{fmt(c.endsAt - now)}</T>
+            <View style={{ alignItems: 'flex-end', gap: 4 }}><Arrow dir={c.dir} color="#FFB3C0" size={30} /><T size={15} color="#FFB3C0" bold>{COMPASS_LABELS[c.dir]}</T></View>
+          </Row>
+          <View style={{ height: 4, backgroundColor: 'rgba(255,255,255,0.15)' }}>
+            <View style={{ height: 4, backgroundColor: C.danger, width: `${Math.max(0, Math.min(1, (c.endsAt - now) / Math.max(1, c.endsAt - c.startedAt))) * 100}%` }} />
           </View>
         </View>
-        <T size={22} bold="heavy" center>{runner ? 'Ne cours plus !' : `Trouve ${c.others[0]} !`}</T>
-        <T center color="#F3D5DB" size={15}>{runner ? 'Cache-toi ou marche. Si on te trouve, joue franc jeu et confirme ta capture. Tiens bon jusqu’au bout pour te mettre à l’abri.' : `Regarde autour de toi, à moins de ${Math.round(g.contactRadius)} m. Une fois trouvée, la ${NAMES.runner} confirme sa capture sur son téléphone.`}</T>
+        <T size={22} bold="heavy">{runner ? 'Ne cours plus !' : `Trouve ${c.others[0]} !`}</T>
+        <T color="#F3D5DB" size={16}>{runner ? 'Cache-toi ou marche. Si on te trouve, joue franc jeu et confirme ta capture. Tiens bon jusqu’au bout pour te mettre à l’abri.' : `Regarde autour de toi, à moins de ${Math.round(g.contactRadius)} m. Une fois trouvée, la ${NAMES.runner} confirme sa capture sur son téléphone.`}</T>
       </View>
       <View style={{ width: '100%', maxWidth: 420, gap: 10 }}>
         {runner ? (sure ? (
@@ -301,10 +293,10 @@ function MissionSheet({ m, g, now, sim, onClose }: { m: MissionView; g: GameView
   return (
     <Sheet title={m.place} onClose={onClose}>
       {m.solved ? (
-        <Card accent={C.runner} style={{ alignItems: 'center' }}>
-          <Icon name="check" size={40} color={C.runner} width={3} />
+        <Card accent={C.runner}>
+          <Icon name="check" size={32} color={C.runner} width={3} />
           <T size={20} bold="heavy">Bien joué !</T>
-          <T dim center>{a?.reward === 'recharged' ? `Ton ${NAMES.small.toLowerCase()} est rechargée.` : a?.reward === 'reserve' ? `Tu gagnes une charge de réserve pour ton ${NAMES.small.toLowerCase()}.` : a?.reward === 'none' ? `Ton ${NAMES.small.toLowerCase()} est déjà pleine.` : 'Énigme déjà résolue.'}</T>
+          <T dim>{a?.reward === 'recharged' ? `Ton ${NAMES.small.toLowerCase()} est rechargée.` : a?.reward === 'reserve' ? `Tu gagnes une charge de réserve pour ton ${NAMES.small.toLowerCase()}.` : a?.reward === 'none' ? `Ton ${NAMES.small.toLowerCase()} est déjà pleine.` : 'Énigme déjà résolue.'}</T>
         </Card>
       ) : m.riddle ? (
         <>
@@ -313,7 +305,7 @@ function MissionSheet({ m, g, now, sim, onClose }: { m: MissionView; g: GameView
           {wait > 0 ? <T color={C.danger} bold>Raté ! Réessaie dans {Math.ceil(wait / 1000)} s.</T> : a && !a.correct ? <T color={C.warn} bold>À toi de réessayer.</T> : null}
           {m.riddle.choices.map((ch, i) => (
             <Pressable key={ch} accessibilityRole="button" accessibilityLabel={ch} disabled={wait > 0} onPress={() => send({ t: 'answer', mission: m.id, choice: i })}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: pressed ? '#3A2F6B' : C.card2, borderWidth: 1, borderColor: C.line, opacity: wait > 0 ? 0.4 : 1 })}>
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 48, borderRadius: 4, backgroundColor: pressed ? '#3A2F6B' : 'transparent', borderWidth: 1, borderColor: C.faint, opacity: wait > 0 ? 0.4 : 1 })}>
               <T bold color="#B9A3FF">{'ABCD'[i]}</T><T bold style={{ flex: 1 }}>{ch}</T>
             </Pressable>
           ))}
@@ -331,8 +323,8 @@ function MissionSheet({ m, g, now, sim, onClose }: { m: MissionView; g: GameView
 }
 
 const st = StyleSheet.create({
-  hud: { backgroundColor: C.glass, borderRadius: 20, padding: 12, gap: 8 },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
-  power: { flex: 1, height: 64, backgroundColor: C.glass, borderRadius: 18, borderWidth: 2, paddingHorizontal: 12, justifyContent: 'center', gap: 2 },
+  hud: { backgroundColor: C.glass, paddingLeft: 14, paddingRight: 8, gap: 4 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line },
+  power: { flex: 1, height: 60, borderColor: C.line, paddingHorizontal: 14, justifyContent: 'center', gap: 1 },
   overlay: { alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14, zIndex: 40 },
 });
