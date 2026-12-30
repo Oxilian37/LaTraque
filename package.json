@@ -1,0 +1,13 @@
+{
+  "name": "la-traque",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix server install && npm --prefix mobile install",
+    "server": "npm --prefix server run dev",
+    "web": "npm --prefix mobile run web",
+    "mobile": "npm --prefix mobile start",
+    "test": "npm --prefix server test",
+    "test:load": "npm --prefix server run test:load",
+    "typecheck": "npm --prefix server run typecheck && npm --prefix mobile run typecheck"
+  }
+}

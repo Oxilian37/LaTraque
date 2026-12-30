@@ -1,0 +1,5 @@
+{
+  "game": { "headStartSec": 120, "convertSec": 30 },
+  "contact": { "maxSec": 60, "timeoutShieldSec": 45, "escapeShieldSec": 30 },
+  "powers": { "smallCooldownSec": 180 }
+}

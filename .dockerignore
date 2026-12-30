@@ -1,0 +1,6 @@
+**/node_modules
+mobile
+.git
+server/data
+server/dist
+e2e
