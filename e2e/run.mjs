@@ -126,6 +126,11 @@ try {
   const c = (await A.view()).center;
   await B.move(off(c, 150, 200));
   await A.move(off(c, 200, 20));
+  // Un appui sur la carte déplace le joueur simulé
+  const before = (await A.view()).game.me.pos;
+  await sleep(500);
+  await A.mouse.click(250, 480);
+  await A.until((b) => Math.abs(globalThis.__traqueSim.view().game.me.pos.lat - b) > 1e-5, before.lat);
   await A.btn('Simulation').click();
   await A.btn('×20').click();
   await A.until(() => globalThis.__traqueSim.view().game.hunting);
@@ -164,9 +169,8 @@ try {
   await sleep(3000);
   await B.btn('×1').click();
   await B.btn('Fermer le panneau').click();
-  await A.move(off(c, 60, 60));
-  await B.move(off(c, 60, 240));
-  await A.move(off(off(c, 60, 240), 190, 50));
+  await B.move(off(c, 80, 230));
+  await A.move(off(off(c, 80, 230), 120, 50));
   await A.getByText(/Un Veilleur arrive/).waitFor();
   await sleep(5000);
   await A.shot('11-carte-luciole');
@@ -207,6 +211,7 @@ try {
   const bar = await A.getByLabel('Avancer dans le rejeu').boundingBox();
   await A.mouse.click(bar.x + bar.width * 0.6, bar.y + 10);
   await sleep(1500);
+  assert.ok(!(await A.getByText(/NaN/).count()));
   await A.shot('16-rejeu');
   await A.btn('Événements').click();
   await A.getByText('Départ de la partie').last().waitFor();

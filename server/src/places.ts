@@ -90,13 +90,17 @@ async function fromNominatim(base: string, c: LatLng, radius: number, timeoutMs:
   return parsePlaces(out).map(({ named: _n, ...p }) => p);
 }
 
-export function fetchPlaces(c: LatLng, radius: number, urls: string[], timeoutMs: number, nominatim?: string): Promise<Place[]> {
+export function fetchPlaces(c: LatLng, radius: number, urls: string[], timeoutMs: number, nominatim?: string, onPartial?: (p: Place[]) => void): Promise<Place[]> {
   const k = `${c.lat.toFixed(3)},${c.lng.toFixed(3)},${Math.round(radius)}`;
   const hit = cache.get(k);
   if (hit && Date.now() - hit.at < 3600000) return hit.places;
   const places = (async () => {
     const ctl = new AbortController();
     const signal = AbortSignal.any([ctl.signal, AbortSignal.timeout(timeoutMs)]);
+    let alt: Promise<Place[]> | null = null;
+    const fallback = () => (alt ??= nominatim ? fromNominatim(nominatim, c, radius, 6000) : Promise.resolve([]));
+    // Si Overpass tarde, Nominatim fournit des lieux en attendant.
+    const early = setTimeout(() => { fallback().then((p) => { if (p.length && !ctl.signal.aborted) onPartial?.(p); }); }, 3000);
     try {
       // Les miroirs sont sollicités en décalé ; la première réponse l'emporte.
       return await Promise.any(urls.map((u, i) => new Promise((r) => setTimeout(r, i * 2500)).then(() => {
@@ -104,10 +108,10 @@ export function fetchPlaces(c: LatLng, radius: number, urls: string[], timeoutMs
         return fromOverpass(u, c, radius, signal);
       })));
     } catch {
-      const alt = nominatim ? await fromNominatim(nominatim, c, radius, 6000) : [];
-      if (!alt.length) cache.delete(k);
-      return alt;
-    } finally { ctl.abort(); }
+      const p = await fallback();
+      if (!p.length) cache.delete(k);
+      return p;
+    } finally { clearTimeout(early); ctl.abort(); }
   })();
   if (cache.size > 200) cache.clear();
   cache.set(k, { at: Date.now(), places });

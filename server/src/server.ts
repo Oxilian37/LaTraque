@@ -40,7 +40,7 @@ export async function startServer(opts: ServerOptions = {}) {
   const speakers = new Map<Room, Map<string, Speaker>>();
   const joinFails = new Map<string, { n: number; at: number }>();
   const overpass = opts.overpass ?? ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
-  const getPlaces = opts.places ?? ((c, r) => fetchPlaces(c, r, overpass, cfg.missions.overpassTimeoutMs, opts.nominatim ?? 'https://nominatim.openstreetmap.org/search'));
+  const getPlaces: (c: LatLng, r: number, partial: (p: Place[]) => void) => Promise<Place[]> = opts.places ?? ((c, r, partial) => fetchPlaces(c, r, overpass, cfg.missions.overpassTimeoutMs, opts.nominatim ?? 'https://nominatim.openstreetmap.org/search', partial));
 
   const send = (key: string, msg: ServerMsg) => {
     const c = conns.get(key);
@@ -58,9 +58,12 @@ export async function startServer(opts: ServerOptions = {}) {
       reportPlace: (k) => store.ban(k),
       isBanned: (k) => store.isBanned(k),
       wantPlaces: (c, r) => {
-        const tag = (room.placesTag = `${c.lat},${c.lng},${r}`);
+        const tag = `${c.lat},${c.lng},${r}`;
+        if (room.placesTag === tag) return;
+        room.placesTag = tag;
         room.pendingPlaces = [];
-        getPlaces(c, r).then((pl) => { if (pl.length && room.placesTag === tag) room.setPlaces(pl); }).catch(() => {});
+        const give = (pl: Place[]) => { if (pl.length && room.placesTag === tag) room.setPlaces(pl); };
+        getPlaces(c, r, give).then((pl) => { give(pl); if (!pl.length && room.placesTag === tag) room.placesTag = ''; }).catch(() => {});
       },
     };
     room = new Room(cfg, hooks, init);

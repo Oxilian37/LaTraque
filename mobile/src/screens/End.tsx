@@ -103,7 +103,7 @@ function Player({ r, onBack }: { r: Replay; onBack: () => void }) {
     if (after) { after.unshift(...before.slice(-1)); after.push(cur.pos); lines.push({ id: p.id + 'b', points: after, color: stroke('hunter') }); }
     else before.push(cur.pos);
     lines.push({ id: p.id, points: before, color: stroke(p.initialTeam) });
-    markers.push({ id: p.id, ...cur.pos, z: p.id === r.you ? 2 : 1, node: <Dot color={teamColor(teamAt(p, t))} label={p.name} self={p.id === r.you} /> });
+    markers.push({ id: p.id, ...cur.pos, z: p.id === r.you ? 2 : 1, node: <Dot color={teamColor(teamAt(p, t))} label={p.id === r.you || r.players.length <= 6 ? p.name : undefined} self={p.id === r.you} /> });
   }
   const lastEvent = useMemo(() => [...r.events].reverse().find((e) => e.at <= t), [r, Math.floor(t)]);
 
@@ -114,7 +114,11 @@ function Player({ r, onBack }: { r: Replay; onBack: () => void }) {
         {lastEvent ? <View pointerEvents="none" style={{ position: 'absolute', top: 12, left: 12, right: 64, backgroundColor: C.glass, borderRadius: 12, padding: 10 }}><T size={13} bold>{fmt(lastEvent.at * 1000)} · {lastEvent.text}</T></View> : null}
       </View>
       <View style={{ padding: 14, gap: 12 }}>
-        <Pressable accessibilityLabel="Avancer dans le rejeu" onLayout={(e) => (bar.current = e.nativeEvent.layout.width)} onPress={(e) => setT(Math.max(0, Math.min(1, e.nativeEvent.locationX / bar.current)) * total)} style={{ height: 24, justifyContent: 'center' }}>
+        <Pressable accessibilityLabel="Avancer dans le rejeu" onLayout={(e) => (bar.current = e.nativeEvent.layout.width)} onPress={(e) => {
+            const ne = e.nativeEvent as { locationX?: number; offsetX?: number };
+            const x = ne.locationX ?? ne.offsetX;
+            if (typeof x === 'number' && Number.isFinite(x)) setT(Math.max(0, Math.min(1, x / bar.current)) * total);
+          }} style={{ height: 24, justifyContent: 'center' }}>
           <View pointerEvents="none" style={{ height: 6, borderRadius: 3, backgroundColor: C.line }}><View style={{ width: `${(t / total) * 100}%`, height: 6, borderRadius: 3, backgroundColor: C.runner }} /></View>
         </Pressable>
         <Row>

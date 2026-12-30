@@ -37,13 +37,13 @@ export async function spawnBot(url: string, code: string, opts: { name?: string;
     last = now;
     if (!v || v.phase !== 'playing' || !v.game || !v.center) return;
     const g = v.game;
-    if (!pos) pos = offset(v.center, 10 + Math.random() * 20, Math.random() * 360);
+    if (!pos) { pos = offset(v.center, 10 + Math.random() * 20, Math.random() * 360); goal = offset(v.game.zone, v.game.zone.radius * 0.7, (i * 137) % 360); }
     const zone = g.nextZone ?? g.zone;
     const wander = () => offset(zone, zone.radius * (0.3 + Math.random() * 0.55), Math.random() * 360);
     const step = (opts.speed ?? 3) * dt * Math.min(v.speed, 6);
     if (g.me.team === 'runner') {
       if (g.contact) {
-        if (v.now - g.contact.startedAt > 8000 && Math.random() < (opts.captureChance ?? 0.08)) c.send({ t: 'capture' });
+        if (v.now - g.contact.startedAt > 15000 && Math.random() < (opts.captureChance ?? 0.04)) c.send({ t: 'capture' });
       } else {
         if (g.alert && Math.random() < 0.3) {
           const away = offset(pos, 150, g.alert.dir * 45 + 180 + (Math.random() * 60 - 30));
