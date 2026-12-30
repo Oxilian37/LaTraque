@@ -78,8 +78,8 @@ Chaque joueur peut aussi changer l'adresse du serveur dans les réglages de l'ac
 
 Cette branche est préparée pour Coolify. `docker-compose.yaml` décrit tout : construction depuis le `Dockerfile`, domaine généré vers le port `8787`, contrôle de santé sur `/health` et volume persistant `traque-data` monté sur `/data`. Les variables sont décrites dans `.env.example`.
 
-1. Donne à Coolify un accès SSH au dépôt avec une clé enregistrée sur ton compte Origin (`origin ssh-key add`).
-2. Crée une ressource **Private Git Repository (with Deploy Key)** avec l'adresse `git@origin.cursor.com:jautrou-lilian/LaTraque.git`, la branche `coolify` et le build pack **Docker Compose**.
+1. Donne à Coolify l'accès au dépôt privé `https://github.com/Oxilian37/LaTraque.git` avec une GitHub App (**Sources > New source > GitHub App**) ou une Deploy Key en lecture seule.
+2. Crée une ressource **Git Repository (with GitHub App)**, ou **Private Git Repository (with Deploy Key)** avec l'adresse `git@github.com:Oxilian37/LaTraque.git`. Choisis la branche `coolify` et le build pack **Docker Compose**.
 3. Dans **Domains**, mets ton domaine en `https` avec le port interne `8787`, puis lance **Deploy**.
 
 Le proxy de Coolify transmet les WebSockets sans réglage. L'adresse du jeu est `wss://ton-domaine/ws`. Garde une seule instance du serveur : les parties en cours vivent dans sa mémoire. Le vocal passe par la même connexion que le jeu.
