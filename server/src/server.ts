@@ -268,9 +268,10 @@ export async function startServer(opts: ServerOptions = {}) {
     res.end('Serveur La Traque');
   });
 
+  const trustProxy = !['', '0', 'false', 'off', 'no'].includes((process.env.TRUST_PROXY ?? '').trim().toLowerCase());
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16384, perMessageDeflate: false });
   wss.on('connection', (ws, req) => {
-    const fwd = process.env.TRUST_PROXY ? String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() : '';
+    const fwd = trustProxy ? String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() : '';
     const c: Conn = { ws, key: '', name: '', alive: true, budget: 60, voiceBudget: 60, ip: fwd || req.socket.remoteAddress || '' };
     const helloTimer = setTimeout(() => { if (!c.key) ws.close(4001); }, 10000);
     ws.on('pong', () => { c.alive = true; });

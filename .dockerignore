@@ -4,3 +4,5 @@ mobile
 server/data
 server/dist
 e2e
+.env
+*.md

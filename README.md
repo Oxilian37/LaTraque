@@ -57,10 +57,11 @@ Pour changer une valeur sans toucher au code, copie `config.example.json` en `co
 |---|---|---|
 | `PORT` | Port d'écoute | `8787` |
 | `DATA_DIR` | Dossier des données | `./data` (`/data` avec Docker) |
-| `CONFIG_FILE` | Surcharge JSON de la configuration | aucun |
-| `TRUST_PROXY` | `1` derrière un proxy (Caddy, tunnel) | désactivé |
+| `CONFIG_FILE` | Fichier JSON de surcharge de la configuration | aucun |
+| `CONFIG_JSON` | Même surcharge, écrite directement en JSON | aucun |
+| `TRUST_PROXY` | `1` derrière un proxy (Coolify, Caddy, tunnel) | désactivé (`1` avec Docker) |
 | `OVERPASS_URLS` | Serveurs Overpass, séparés par des virgules | miroirs publics |
-| `NOMINATIM_URL` | Secours pour trouver des lieux (vide pour désactiver) | Nominatim public |
+| `NOMINATIM_URL` | Secours pour trouver des lieux (`off` pour désactiver) | Nominatim public |
 | `DEV_MODE` | `1` pour le mode développement. Jamais en production. | désactivé |
 
 ### Variables de l'application
@@ -73,42 +74,22 @@ Pour changer une valeur sans toucher au code, copie `config.example.json` en `co
 
 Chaque joueur peut aussi changer l'adresse du serveur dans les réglages de l'accueil.
 
-## Héberger gratuitement
+## Héberger sur Coolify
 
-Le serveur tient sur une petite machine : 20 joueurs consomment quelques pour cent d'un processeur et environ 130 Mo de mémoire. Il a besoin d'un processus qui tourne en continu, des WebSockets, d'un disque persistant pour l'historique et d'une adresse `wss://` (HTTPS).
+Cette branche est préparée pour Coolify. `docker-compose.yaml` décrit tout : construction depuis le `Dockerfile`, domaine généré vers le port `8787`, contrôle de santé sur `/health` et volume persistant `traque-data` monté sur `/data`. Les variables sont décrites dans `.env.example`.
 
-Le vocal passe par la même connexion que le jeu. Aucun service tiers ni serveur TURN n'est nécessaire, et rien n'est enregistré.
+1. Donne à Coolify un accès SSH au dépôt avec une clé enregistrée sur ton compte Origin (`origin ssh-key add`).
+2. Crée une ressource **Private Git Repository (with Deploy Key)** avec l'adresse `git@origin.cursor.com:jautrou-lilian/LaTraque.git`, la branche `coolify` et le build pack **Docker Compose**.
+3. Dans **Domains**, mets ton domaine en `https` avec le port interne `8787`, puis lance **Deploy**.
 
-### Option 1 : un ordinateur à la maison et Tailscale Funnel
+Le proxy de Coolify transmet les WebSockets sans réglage. L'adresse du jeu est `wss://ton-domaine/ws`. Garde une seule instance du serveur : les parties en cours vivent dans sa mémoire. Le vocal passe par la même connexion que le jeu.
 
-C'est la solution la plus simple pour jouer entre amis, sans nom de domaine.
-
-```bash
-docker compose up -d --build
-tailscale funnel --bg 8787
-```
-
-Tailscale fournit une adresse HTTPS stable du type `https://mon-pc.xxxx.ts.net`. L'adresse du jeu est alors `wss://mon-pc.xxxx.ts.net/ws`. Vérifie avec `https://mon-pc.xxxx.ts.net/health`.
-
-Sans Docker : `cd server && npm ci && npm run build && TRUST_PROXY=1 npm start`.
-
-### Option 2 : une machine gratuite dans le cloud
-
-Une machine « Always Free » d'Oracle Cloud convient. L'inscription demande une carte bancaire pour vérification.
-
-1. Crée une machine Ubuntu et ouvre les ports 80 et 443 dans le pare-feu Oracle et dans celui de la machine.
-2. Crée un sous-domaine gratuit sur [DuckDNS](https://www.duckdns.org) qui pointe vers son adresse IP.
-3. Installe Docker, copie le projet, puis :
+Pour essayer l'image en local :
 
 ```bash
-DOMAIN=monjeu.duckdns.org docker compose --profile https up -d --build
+docker build -t la-traque .
+docker run --rm -p 8787:8787 -v traque-data:/data la-traque
 ```
-
-Caddy obtient le certificat HTTPS tout seul. L'adresse du jeu est `wss://monjeu.duckdns.org/ws`.
-
-### À savoir sur les offres gratuites
-
-Les hébergeurs gratuits qui endorment le serveur, comme l'offre gratuite de Render, effacent le disque à chaque mise en veille. Le jeu fonctionne, mais l'historique disparaît. Vérifie les conditions en vigueur avant de choisir.
 
 ### Carte et lieux
 
@@ -126,7 +107,7 @@ Un compte Expo gratuit suffit (15 builds Android et 15 builds iOS par mois au mo
 cd mobile
 npx eas-cli@latest login
 npx eas-cli@latest init
-npx eas-cli@latest env:set --environment preview --environment production --name EXPO_PUBLIC_SERVER_URL --value wss://monjeu.duckdns.org/ws --visibility plaintext
+npx eas-cli@latest env:set --environment preview --environment production --name EXPO_PUBLIC_SERVER_URL --value wss://jeu.exemple.fr/ws --visibility plaintext
 npx eas-cli@latest env:set --environment preview --environment production --name APP_ID --value fr.tonnom.latraque --visibility plaintext
 ```
 

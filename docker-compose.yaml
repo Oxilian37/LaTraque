@@ -1,0 +1,36 @@
+# Déploiement Coolify du serveur La Traque (build pack « Docker Compose »).
+# Les variables sont décrites dans .env.example. Aucune n'est obligatoire.
+services:
+  traque:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    # Laisse au serveur le temps d'enregistrer les parties en cours.
+    stop_grace_period: 20s
+    # Port interne seulement : le proxy de Coolify publie le HTTPS et les WebSockets.
+    expose:
+      - "8787"
+    environment:
+      # Coolify génère un domaine et le dirige vers le port 8787.
+      - SERVICE_URL_TRAQUE_8787
+      - PORT=8787
+      - DATA_DIR=/data
+      - TRUST_PROXY=${TRUST_PROXY:-1} # 1 derrière le proxy Coolify
+      - CONFIG_JSON=${CONFIG_JSON} # Réglages du jeu en JSON, facultatif
+      - CONFIG_FILE=${CONFIG_FILE} # Fichier de réglages, par exemple /data/config.json, facultatif
+      - OVERPASS_URLS=${OVERPASS_URLS} # Serveurs Overpass séparés par des virgules, vide pour les miroirs publics
+      - NOMINATIM_URL=${NOMINATIM_URL:-https://nominatim.openstreetmap.org/search} # Secours pour les lieux, off pour désactiver
+    volumes:
+      # Historique, trajets et parties en cours.
+      - traque-data:/data
+    healthcheck:
+      test: ["CMD", "traque-health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  traque-data:

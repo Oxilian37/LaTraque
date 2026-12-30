@@ -4,18 +4,31 @@ import { startServer } from './server';
 import { spawnBot } from './bot';
 
 const env = process.env;
-const dev = process.argv.includes('--dev') || env.DEV_MODE === '1';
-const config = env.CONFIG_FILE ? mergeConfig(defaultConfig, JSON.parse(fs.readFileSync(env.CONFIG_FILE, 'utf8'))) : defaultConfig;
+// Coolify et Docker Compose transmettent souvent les variables non renseignées sous forme vide.
+const get = (k: string) => env[k]?.trim() || undefined;
+const parse = (name: string, text: string) => {
+  try { return JSON.parse(text); } catch (e) { console.error(`${name} : JSON invalide (${(e as Error).message})`); process.exit(1); }
+};
+
+const dev = process.argv.includes('--dev') || get('DEV_MODE') === '1';
+let config = defaultConfig;
+const configFile = get('CONFIG_FILE');
+const configJson = get('CONFIG_JSON');
+if (configFile) config = mergeConfig(config, parse('CONFIG_FILE', fs.readFileSync(configFile, 'utf8')));
+if (configJson) config = mergeConfig(config, parse('CONFIG_JSON', configJson));
+
+const overpass = get('OVERPASS_URLS')?.split(',').map((s) => s.trim()).filter(Boolean);
+const nominatim = get('NOMINATIM_URL');
 
 const srv = await startServer({
-  port: Number(env.PORT ?? 8787),
+  port: Number(get('PORT') ?? 8787),
   config,
-  dataDir: env.DATA_DIR ?? './data',
+  dataDir: get('DATA_DIR') ?? './data',
   dev,
-  devSpeed: Number(env.DEV_SPEED ?? 1),
-  webDir: env.WEB_DIR,
-  overpass: env.OVERPASS_URLS?.split(',').map((s) => s.trim()).filter(Boolean),
-  nominatim: env.NOMINATIM_URL,
+  devSpeed: Number(get('DEV_SPEED') ?? 1),
+  webDir: get('WEB_DIR'),
+  overpass: overpass?.length ? overpass : undefined,
+  nominatim: nominatim?.toLowerCase() === 'off' ? '' : nominatim,
   spawnBot: dev ? (url, code) => { spawnBot(url, code).catch(console.error); } : undefined,
 });
 console.log(`Serveur La Traque sur le port ${srv.port}${dev ? ' (mode développement)' : ''}`);
