@@ -52,6 +52,8 @@ cd e2e && npm install && npx playwright-core install chromium && npm test
 npm run test:keyboard # champs de saisie visibles au-dessus d'un clavier simulé
 ```
 
+Le test du clavier ne couvre que le navigateur. Sur Android, `mobile/plugins/withAndroidKeyboardResize.js` réduit la fenêtre au-dessus du clavier. Ce comportement se vérifie sur un téléphone, avec un build compilé après `expo prebuild`.
+
 ## Régler le jeu
 
 L'hôte ne règle que la durée, le rythme des balayages et le diamètre de la zone. Tous les autres chiffres sont dans `shared/config.ts`.

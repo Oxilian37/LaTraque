@@ -40,7 +40,8 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -50,6 +51,7 @@
       "backgroundColor": "#0B1020"
     },
     "plugins": [
+      "./plugins/withAndroidKeyboardResize",
       ["expo-location", {
         "locationWhenInUsePermission": "La Traque utilise ta position pendant une partie pour arbitrer le jeu.",
         "locationAlwaysAndWhenInUsePermission": "La Traque suit ta position pendant une partie, même écran verrouillé, pour t’alerter et arbitrer le jeu.",
