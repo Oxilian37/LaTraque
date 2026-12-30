@@ -143,6 +143,16 @@ Les quatre secrets se trouvent dans **Settings > Secrets and variables > Actions
 
 Garde une copie de `~/.la-traque/` en lieu sûr. Un APK signé avec une autre clé ne peut pas s'installer par-dessus l'ancien.
 
+### iPhone gratuitement, avec un Mac et Xcode
+
+Un compte Apple gratuit suffit pour installer l'app sur un iPhone branché à un Mac. L'installation dure 7 jours et un compte couvre 3 iPhone au maximum.
+
+```bash
+bash scripts/setup-ios.sh
+```
+
+Le script prépare le projet Xcode en configuration Release, avec l'adresse du serveur intégrée. `--server` et `--app-id` changent ces valeurs. Toutes les étapes sont dans le [guide d'installation sur iPhone](docs/installation-iphone.md).
+
 ### Préparer EAS
 
 Un compte Expo gratuit suffit (15 builds Android et 15 builds iOS par mois au moment de l'écriture).
