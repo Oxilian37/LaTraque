@@ -49,6 +49,7 @@ npm run typecheck
 
 # Parcours navigateur, avec le serveur et Expo web lancés
 cd e2e && npm install && npx playwright-core install chromium && npm test
+npm run test:keyboard # champs de saisie visibles au-dessus d'un clavier simulé
 ```
 
 ## Régler le jeu

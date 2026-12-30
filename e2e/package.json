@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node run.mjs"
+    "test": "node run.mjs",
+    "test:keyboard": "node keyboard.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.66.1"
