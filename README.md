@@ -40,6 +40,18 @@ En développement, l'application propose la **simulation GPS**. Elle est active 
 
 La simulation est absente des builds `preview` et `production`, et le serveur refuse les commandes de développement hors mode développement.
 
+### Tester le client web sur le serveur en ligne
+
+Après `npm run setup`, tu peux lancer le client web sans serveur local :
+
+```bash
+EXPO_PUBLIC_SERVER_URL=wss://traque.lilianjautrou.fr/ws npm run web
+```
+
+Ouvre ensuite http://localhost:8081.
+
+Le serveur en ligne est en production : les bots et l'accélération du temps n'y sont pas disponibles. En développement, le navigateur retient la dernière adresse utilisée. Pour revenir au serveur local, relance avec `EXPO_PUBLIC_SERVER_URL=ws://localhost:8787/ws npm run web`.
+
 ### Tests
 
 ```bash
@@ -80,7 +92,7 @@ Pour changer une valeur sans toucher au code, copie `config.example.json` en `co
 | `APP_ID` | Identifiant unique de l'app, par exemple `fr.tonnom.latraque` |
 | `EXPO_PUBLIC_TILE_URL` | Autre fond de carte, au format `https://…/{z}/{x}/{y}.png` |
 
-L'adresse du serveur se règle uniquement à la compilation et n'apparaît pas dans l'application. Un appareil qui a déjà un profil garde l'adresse enregistrée. Pour qu'il prenne la nouvelle adresse, supprime puis réinstalle l'app sur iPhone, ou vide son stockage dans les paramètres d'Android. « Effacer mes données » dans le jeu conserve l'adresse.
+L'adresse du serveur se règle uniquement à la compilation et n'apparaît pas dans l'application. Un build release utilise toujours cette adresse, même si une ancienne version de l'app en avait enregistré une autre sur l'appareil. Pour changer de serveur, recompile avec la nouvelle adresse et installe la mise à jour par-dessus l'app existante : le pseudo et le reste du profil sont conservés.
 
 Pour l'installation gratuite sur iPhone, `scripts/setup-ios.sh` règle lui-même le serveur (`--server`) et l'identifiant (`--app-id`).
 

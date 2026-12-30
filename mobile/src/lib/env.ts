@@ -18,10 +18,11 @@ export const TILE_URL = process.env.EXPO_PUBLIC_TILE_URL || 'https://tile.openst
 export const TILE_ATTRIBUTION = process.env.EXPO_PUBLIC_TILE_ATTRIBUTION || '© les contributeurs OpenStreetMap';
 
 /**
- * Adresse utilisée par l'app : celle déjà enregistrée sur l'appareil, sinon celle de la compilation.
- * En développement, EXPO_PUBLIC_SERVER_URL passe devant pour pouvoir changer de serveur.
+ * Adresse utilisée par l'app. En release, c'est toujours celle de la compilation :
+ * une ancienne adresse enregistrée sur l'appareil ne peut plus bloquer la connexion.
+ * En développement, EXPO_PUBLIC_SERVER_URL passe devant, sinon l'adresse enregistrée est gardée.
  */
 export function resolveServer(saved: unknown) {
-  if (__DEV__ && process.env.EXPO_PUBLIC_SERVER_URL) return DEFAULT_SERVER;
+  if (!__DEV__ || process.env.EXPO_PUBLIC_SERVER_URL) return DEFAULT_SERVER;
   return typeof saved === 'string' && saved.trim() ? saved : DEFAULT_SERVER;
 }

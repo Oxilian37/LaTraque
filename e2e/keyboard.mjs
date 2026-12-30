@@ -135,9 +135,10 @@ try {
     console.log(`• clavier ${width}×${height}`);
     await ctx.close();
   }
-  // Une adresse déjà enregistrée sur l'appareil est conservée.
+  // En développement, une adresse déjà enregistrée est conservée, sauf si EXPO_PUBLIC_SERVER_URL est fournie.
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
   const saved = 'ws://127.0.0.1:9/ws';
+  const expected = process.env.EXPO_PUBLIC_SERVER_URL || saved;
   await ctx.addInitScript((server) => {
     if (!localStorage.getItem('la-traque.profile')) localStorage.setItem('la-traque.profile', JSON.stringify({ token: 'a'.repeat(48), name: 'Alex', server, onboarded: true, tutorialSeen: true }));
   }, saved);
@@ -145,14 +146,18 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   const socket = page.waitForEvent('websocket', { predicate: (ws) => ws.url().endsWith('/ws'), timeout: 20000 });
   await page.goto(URL);
-  assert.equal((await socket).url(), saved);
+  assert.equal((await socket).url(), expected);
+  await page.getByText('Alex', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
   await page.getByLabel('Pseudo', { exact: true }).fill('Camille');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await page.getByText('Camille', { exact: true }).waitFor();
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('la-traque.profile')).server), saved);
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('la-traque.profile')));
+  assert.equal(kept.server, expected);
+  assert.equal(kept.token, 'a'.repeat(48));
+  assert.equal(kept.name, 'Camille');
   await ctx.close();
-  console.log('• adresse enregistrée conservée');
+  console.log(`• adresse du serveur : ${expected}`);
 
   assert.deepEqual(errors, []);
   console.log('• Tous les champs restent visibles');
