@@ -60,7 +60,7 @@ export async function spawnBot(url: string, code: string, opts: { name?: string;
       else if (!goal || distance(pos, goal) < 5) goal = target ? offset(target, 60, bearing(target, pos) + 120) : wander();
       pos = moveToward(pos, goal!, step * 1.2);
     }
-    if (g.me.canAct && Math.random() < 0.01) c.send({ t: 'power', slot: Math.random() < 0.8 ? 'small' : 'ultimate' });
+    if (g.me.canAct && v.now - g.huntAt > 60000 && Math.random() < 0.006) c.send({ t: 'power', slot: Math.random() < 0.85 ? 'small' : 'ultimate' });
     c.send({ t: 'pos', lat: pos.lat, lng: pos.lng });
   }, 1000);
   c.ws.on('close', () => clearInterval(timer));
