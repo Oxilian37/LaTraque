@@ -92,7 +92,7 @@ if [ -z "$APP_ID" ]; then
   if [ -n "$PROJECT_ID" ] && [ -f "$STAMP" ]; then APP_ID="$PROJECT_ID"; else APP_ID="${SAVED_ID:-$DEFAULT_APP_ID}"; fi
 fi
 
-# Même normalisation que dans l'app (mobile/src/lib/env.ts).
+# Normalise l'adresse : wss:// par défaut, chemin /ws.
 while [ "${SERVER%/}" != "$SERVER" ]; do SERVER="${SERVER%/}"; done
 case "$SERVER" in
   http://*) SERVER="ws://${SERVER#http://}" ;;

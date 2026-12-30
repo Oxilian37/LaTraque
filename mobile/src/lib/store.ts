@@ -8,7 +8,7 @@ import { VOICE_FRAME, type ClientMsg, type GameEvent, type HistoryEntry, type Re
 import { VoiceEncoder, decodeMulaw } from '@shared/voice';
 import { audio } from './audio';
 import { clearAlerts, fireAlert, setupAlerts } from './alerts';
-import { DEFAULT_SERVER, SIM_ALLOWED } from './env';
+import { DEFAULT_SERVER, SIM_ALLOWED, resolveServer } from './env';
 import * as loc from './location';
 
 export interface Profile {
@@ -91,6 +91,7 @@ export function boot() {
       const raw = await AsyncStorage.getItem(KEY);
       if (raw) profile = { ...profile, ...JSON.parse(raw) };
     } catch {}
+    profile.server = resolveServer(profile.server);
     if (!SIM_ALLOWED) profile.sim = false;
     set({ profile, loaded: true });
     setupAlerts();
@@ -314,11 +315,6 @@ export function setName(name: string) {
   saveProfile({ name });
   if (first || state.status !== 'online') reconnect();
   else send({ t: 'rename', name });
-}
-export function setServer(server: string) {
-  saveProfile({ server });
-  applyView(null);
-  reconnect();
 }
 export function clearReplay() { set({ replay: null }); }
 export function clearAnswer() { set({ answer: null }); }

@@ -78,7 +78,7 @@ Pour changer une valeur sans toucher au code, copie `config.example.json` en `co
 | `APP_ID` | Identifiant unique de l'app, par exemple `fr.tonnom.latraque` |
 | `EXPO_PUBLIC_TILE_URL` | Autre fond de carte, au format `https://…/{z}/{x}/{y}.png` |
 
-Chaque joueur peut aussi changer l'adresse du serveur dans les réglages de l'accueil.
+L'adresse du serveur se règle uniquement à la compilation et n'apparaît pas dans l'application. Un appareil qui a déjà un profil garde l'adresse enregistrée. Pour qu'il prenne la nouvelle adresse, supprime puis réinstalle l'app sur iPhone, ou vide son stockage dans les paramètres d'Android. « Effacer mes données » dans le jeu conserve l'adresse.
 
 Pour l'installation gratuite sur iPhone, `scripts/setup-ios.sh` règle lui-même le serveur (`--server`) et l'identifiant (`--app-id`).
 
@@ -190,10 +190,10 @@ npx eas-cli@latest env:set --environment preview --environment production --name
 
 ```bash
 npx eas-cli@latest build --profile development --platform android
-npm start
+EXPO_PUBLIC_SERVER_URL=ws://192.168.1.20:8787/ws npm start
 ```
 
-Dans les réglages de l'app, indique l'adresse locale de ton ordinateur, par exemple `ws://192.168.1.20:8787/ws`. Avec Android Studio ou Xcode installés, `npm run android` ou `npm run ios` construit directement sur ta machine. Ce build de développement dépend de ton ordinateur. Pour jouer dehors sur iPhone, utilise `scripts/setup-ios.sh`.
+Remplace `192.168.1.20` par l'adresse locale de ton ordinateur. En développement, cette variable passe devant l'adresse déjà enregistrée sur le téléphone. Avec Android Studio ou Xcode installés, `npm run android` ou `npm run ios` construit directement sur ta machine. Ce build de développement dépend de ton ordinateur. Pour jouer dehors sur iPhone, utilise `scripts/setup-ios.sh`.
 
 ### Android : lien d'installation
 

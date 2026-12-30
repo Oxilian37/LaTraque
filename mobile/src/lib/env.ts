@@ -17,10 +17,11 @@ export const DEFAULT_SERVER = defaultServer();
 export const TILE_URL = process.env.EXPO_PUBLIC_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const TILE_ATTRIBUTION = process.env.EXPO_PUBLIC_TILE_ATTRIBUTION || '© les contributeurs OpenStreetMap';
 
-export function normalizeServer(input: string) {
-  let u = input.trim().replace(/\/+$/, '');
-  if (!u) return DEFAULT_SERVER;
-  u = u.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:');
-  if (!/^wss?:\/\//.test(u)) u = `wss://${u}`;
-  return u.endsWith('/ws') ? u : `${u}/ws`;
+/**
+ * Adresse utilisée par l'app : celle déjà enregistrée sur l'appareil, sinon celle de la compilation.
+ * En développement, EXPO_PUBLIC_SERVER_URL passe devant pour pouvoir changer de serveur.
+ */
+export function resolveServer(saved: unknown) {
+  if (__DEV__ && process.env.EXPO_PUBLIC_SERVER_URL) return DEFAULT_SERVER;
+  return typeof saved === 'string' && saved.trim() ? saved : DEFAULT_SERVER;
 }

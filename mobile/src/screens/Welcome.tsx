@@ -5,9 +5,9 @@ import { AUDIENCE, NAMES, TUTORIAL, rulesSections, teamName } from '@shared/cont
 import type { EndReason } from '@shared/protocol';
 import { requestAlerts } from '../lib/alerts';
 import { audio } from '../lib/audio';
-import { SIM_ALLOWED, normalizeServer } from '../lib/env';
+import { SIM_ALLOWED } from '../lib/env';
 import { requestLocation } from '../lib/location';
-import { eraseData, reconnect, refreshPermissions, saveProfile, send, setName, setServer, useApp } from '../lib/store';
+import { eraseData, reconnect, refreshPermissions, saveProfile, send, setName, useApp } from '../lib/store';
 import { Icon } from '../ui/Icon';
 import { Button, C, Card, Chip, Confirm, Empty, H1, Input, Label, Row, Screen, Sheet, T, Toggle, teamColor } from '../ui/kit';
 
@@ -129,7 +129,6 @@ export function HomeScreen({ go }: { go: (n: Nav) => void }) {
   const [code, setCode] = useState('');
   const [sheet, setSheet] = useState<null | 'settings' | 'erase'>(null);
   const [name, setN] = useState(profile.name);
-  const [server, setSrv] = useState(profile.server);
   const online = status === 'online';
   const canPlay = hasLocation || profile.sim;
   const guard = (f: () => void) => () => (canPlay ? f() : go('permissions'));
@@ -145,7 +144,7 @@ export function HomeScreen({ go }: { go: (n: Nav) => void }) {
         <Row style={{ paddingTop: 8 }}>
           <Logo size={48} />
           <View style={{ flex: 1 }}><T dim size={13}>Salut</T><T size={20} bold="heavy" lines={1}>{profile.name}</T></View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Réglages" onPress={() => { setN(profile.name); setSrv(profile.server); setSheet('settings'); }} style={{ padding: 10 }}><Icon name="sliders" /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Réglages" onPress={() => { setN(profile.name); setSheet('settings'); }} style={{ padding: 10 }}><Icon name="sliders" /></Pressable>
         </Row>
         {!online ? (
           <Card accent={status === 'offline' ? C.danger : C.warn}>
@@ -176,12 +175,8 @@ export function HomeScreen({ go }: { go: (n: Nav) => void }) {
           <Toggle title="Micro" sub="Pour parler au talkie." on={profile.mic} onChange={async (v) => saveProfile({ mic: v && (await audio.requestMic()) })} />
           <Toggle title="Sons d’alerte" on={!profile.muted} onChange={(v) => saveProfile({ muted: !v })} />
           {SIM_ALLOWED ? <Toggle title="Simulation GPS" sub="Réservé au développement." on={profile.sim} onChange={(sim) => saveProfile({ sim })} color={C.info} /> : null}
-          <Label>Adresse du serveur</Label>
-          <Input value={server} onChangeText={setSrv} autoCapitalize="none" keyboardType="url" style={{ fontSize: 14 }} accessibilityLabel="Adresse du serveur" />
           <Button title="Enregistrer" disabled={name.trim().length < config.lobby.nameMin} onPress={() => {
             if (name.trim() !== profile.name) setName(name.trim());
-            const u = normalizeServer(server);
-            if (u !== profile.server) setServer(u);
             setSheet(null);
           }} />
         </Sheet>
