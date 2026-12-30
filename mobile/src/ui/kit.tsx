@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Team } from '@shared/content';
 import { tap } from '../lib/alerts';
 import { serverNow, useApp } from '../lib/store';
 import { Icon } from './Icon';
+import { KeyboardScrollView, useKeyboardInput, useKeyboardInset } from './keyboard';
 
 export const C = {
   bg: '#0B1020',
@@ -81,8 +82,10 @@ export function IconButton({ icon, onPress, label, color = C.text, bg = 'transpa
   );
 }
 
+/** À utiliser pour toute saisie, dans un Screen ou un Sheet : le champ actif reste au-dessus du clavier. */
 export function Input(props: TextInputProps) {
-  return <TextInput placeholderTextColor={C.faint} selectionColor={C.runner} autoCorrect={false} {...props} style={[s.input, props.style]} />;
+  const kb = useKeyboardInput(props);
+  return <TextInput placeholderTextColor={C.faint} selectionColor={C.runner} autoCorrect={false} {...props} {...kb} style={[s.input, props.style]} />;
 }
 
 export function Chip({ text, color = C.dim, icon }: { text: string; color?: string; icon?: string }) {
@@ -125,8 +128,11 @@ export function Stepper({ label, value, min, max, step, format, onChange }: { la
 
 export function Screen({ title, onBack, right, children, footer, scroll = true }: { title?: string; onBack?: () => void; right?: ReactNode; children: ReactNode; footer?: ReactNode; scroll?: boolean }) {
   const ins = useSafeAreaInsets();
+  const kb = useKeyboardInset();
+  // Le clavier recouvre la marge de sécurité du bas.
+  const bottom = kb.inset ? 0 : ins.bottom;
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
+    <View onLayout={kb.onLayout} style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top, paddingBottom: kb.inset }}>
       <View style={s.frame}>
         {title || onBack ? (
           <Row style={{ paddingHorizontal: onBack ? 8 : 20, paddingRight: 12, paddingVertical: 6, minHeight: 54 }}>
@@ -136,25 +142,28 @@ export function Screen({ title, onBack, right, children, footer, scroll = true }
           </Row>
         ) : null}
         {scroll ? (
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingTop: title ? 4 : 16, gap: 16, paddingBottom: footer ? 16 : ins.bottom + 24 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          <KeyboardScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingTop: title ? 4 : 16, gap: 16, paddingBottom: footer ? 16 : bottom + 24 }}>{children}</KeyboardScrollView>
         ) : <View style={{ flex: 1 }}>{children}</View>}
-        {footer ? <View style={[s.footer, { paddingBottom: Math.max(ins.bottom, 14) }]}>{footer}</View> : null}
+        {footer ? <View style={[s.footer, { paddingBottom: Math.max(bottom, 14) }]}>{footer}</View> : null}
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 export function Sheet({ children, onClose, title }: { children: ReactNode; onClose?: () => void; title?: string }) {
   const ins = useSafeAreaInsets();
+  const kb = useKeyboardInset();
+  // Un clavier resté ouvert sur l'écran du dessous n'a plus lieu d'être.
+  useEffect(() => { if (Keyboard.isVisible()) Keyboard.dismiss(); }, []);
   return (
-    <View style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', zIndex: 50 }]}>
+    <View onLayout={kb.onLayout} style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', zIndex: 50, paddingBottom: kb.inset }]}>
       <Pressable accessibilityLabel="Fermer" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(5,8,16,0.65)' }]} onPress={onClose} />
-      <View style={[s.sheet, { paddingBottom: Math.max(ins.bottom, 16) }]}>
+      <View style={[s.sheet, kb.inset ? { paddingBottom: 16, maxHeight: Math.max(0, kb.available - ins.top - 12) } : { paddingBottom: Math.max(ins.bottom, 16) }]}>
         <Row style={{ marginBottom: 12 }}>
           <T size={19} bold="heavy" style={{ flex: 1 }}>{title}</T>
           {onClose ? <IconButton icon="close" label="Fermer le panneau" onPress={onClose} size={36} /> : null}
         </Row>
-        <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 12 }} bounces={false}>{children}</ScrollView>
+        <KeyboardScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 12 }} bounces={false}>{children}</KeyboardScrollView>
       </View>
     </View>
   );
